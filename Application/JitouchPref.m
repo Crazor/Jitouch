@@ -92,6 +92,12 @@ CFMachPortRef eventTap;
 
 
 static CGEventRef CGEventCallback(CGEventTapProxy proxy, CGEventType type, CGEventRef event, void *refcon) {
+    if (type == kCGEventTapDisabledByTimeout || type == kCGEventTapDisabledByUserInput) {
+        // Re-arm only while a shortcut field is being edited.
+        if ([[[NSApp keyWindow] firstResponder] isKindOfClass:[KeyTextView class]])
+            CGEventTapEnable(eventKeyboard, true);
+        return event;
+    }
     if ([NSApp isActive] && [[[NSApp keyWindow] firstResponder] isKindOfClass:[KeyTextView class]]) {
         if (type == kCGEventKeyDown) {
             int64_t keyCode = CGEventGetIntegerValueField(event, kCGKeyboardEventKeycode);
@@ -158,12 +164,14 @@ static CGEventRef CGEventCallback(CGEventTapProxy proxy, CGEventType type, CGEve
     return [SUUpdater updaterForBundle:[NSBundle bundleForClass:[self class]]];
 }
 
-- (void)willSelect {
-    BOOL trusted = AXIsProcessTrustedWithOptions((CFDictionaryRef)@{(__bridge id)kAXTrustedCheckOptionPrompt: @(YES)});
-
-    if (trusted && !eventKeyboard) {
+// Creates the (initially disabled) keyboard tap that KeyTextView enables while
+// it is recording a shortcut. This used to run from the prefPane's -willSelect,
+// which nothing calls since the prefPane became part of the app.
+- (void)setUpKeyboardTap {
+    if (!eventKeyboard && AXIsProcessTrusted()) {
         CGEventMask eventMask = CGEventMaskBit(kCGEventKeyDown) | CGEventMaskBit(kCGEventKeyUp);
         eventKeyboard = CGEventTapCreate(kCGSessionEventTap, kCGHeadInsertEventTap, 0, eventMask, CGEventCallback, NULL);
+        if (!eventKeyboard) return;
 
         CGEventTapEnable(eventKeyboard, false);
         CFRunLoopSourceRef runLoopSource = CFMachPortCreateRunLoopSource( kCFAllocatorDefault, eventKeyboard, 0);
@@ -184,6 +192,7 @@ static CGEventRef CGEventCallback(CGEventTapProxy proxy, CGEventType type, CGEve
 }
 
 - (void)showWindow:(id)sender {
+    [self setUpKeyboardTap];
     [super showWindow:sender];
     
     // Show the Dock icon
