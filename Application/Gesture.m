@@ -104,12 +104,22 @@ typedef struct {
     int fingerId, handId;
     MTReadout normalized;
     float size;
-    int zero1;
+    float pressure; // 0 on older trackpads; the only populated contact measure on family 137
     float angle, majorAxis, minorAxis; // ellipsoid
     MTReadout mm;
     int zero2[2];
     float zDensity;
 } Finger;
+
+// Contact size compared against the Sensitivity threshold (stvt / 10, 0.4-1.0).
+// Older trackpads report it in `size`. The PROLED XDR MacBook Pro trackpad
+// (family 137) leaves `size` at ~0 and reports `pressure` instead: about 10-15
+// for a light tap, 25-45 for a firm one. Scale it so the slider spans 8-20.
+static inline float contactSize(const Finger *f) {
+    if (f->size >= 0.01f)
+        return f->size;
+    return f->pressure / 20.0f;
+}
 
 typedef CFTypeRef *MTDeviceRef;
 typedef int (*MTContactCallbackFunction)(MTDeviceRef, Finger*, int, double, int);
@@ -1351,7 +1361,7 @@ static int gestureTrackpadMoveResize(const Finger *data, int nFingers, double ti
                 if (fing[0][0] != -1 && lenSqr(fing[0][0], fing[0][1], data[0].px, data[0].py) >= 0.001)
                     sttime = 0;
                 
-            } else if (nFingers == 2 && data[0].size >= 0.1 && data[1].size >= 0.1) {
+            } else if (nFingers == 2 && contactSize(&data[0]) >= 0.1 && contactSize(&data[1]) >= 0.1) {
                 sttime = timestamp;
                 step2 = 2;
                 fing2[0][0] = data[0].px;
@@ -1662,8 +1672,8 @@ static void gestureTrackpadOneFixOneTap(const Finger *data, int nFingers, double
                 lenSqr(data[0].px, data[0].py, data[1].px, data[1].py) < 0.15) {
                 if (sttime < 0)
                     sttime = timestamp;
-                if ((data[0].identifier == fixId || data[0].size > stvt / 10) &&
-                    (data[1].identifier == fixId || data[1].size > stvt / 10)) {
+                if ((data[0].identifier == fixId || contactSize(&data[0]) > stvt / 10) &&
+                    (data[1].identifier == fixId || contactSize(&data[1]) > stvt / 10)) {
                     step = 2;
                     avgx = (data[0].px + data[1].px) / 2;
                     avgy = (data[0].py + data[1].py) / 2;
@@ -1945,7 +1955,7 @@ static void gestureTrackpadTwoFixOneDoubleTap(const Finger *data, int nFingers, 
         step = 0;
     if (step == 0 && nFingers == 2) {
         step = 1;
-    } else if (step == 1 && nFingers == 3 && data[0].size > 0.15 && data[1].size > 0.15 && data[2].size > 0.15) {
+    } else if (step == 1 && nFingers == 3 && contactSize(&data[0]) > 0.15 && contactSize(&data[1]) > 0.15 && contactSize(&data[2]) > 0.15) {
         for (i = 0; i < 3; i++) {
             fing[i][0] = data[i].px;
             fing[i][1] = data[i].py;
@@ -1993,7 +2003,7 @@ static void gestureTrackpadTwoFixOneDoubleTap(const Finger *data, int nFingers, 
     } else if (step == 3) {
         if (timestamp - sttime > clickSpeed)
             step = 0;
-        if (nFingers == 3 && data[0].size > 0.15 && data[1].size > 0.15 && data[2].size > 0.15) {
+        if (nFingers == 3 && contactSize(&data[0]) > 0.15 && contactSize(&data[1]) > 0.15 && contactSize(&data[2]) > 0.15) {
             for (i = 0; i < 3; i++) {
                 for (j = 0; j < 3; j++) {
                     if (lenSqr(fing[j][0], fing[j][1], data[i].px, data[i].py) < 0.001)
@@ -4144,8 +4154,8 @@ static void trackpadRecognizerOne(const Finger *data, int nFingers, double times
                 !CGEventSourceButtonState(kCGEventSourceStateHIDSystemState, kCGMouseButtonLeft)) {
                 if (sttime < 0)
                     sttime = timestamp;
-                if ((data[0].identifier == fixId || data[0].size > stvt / 10) &&
-                    (data[1].identifier == fixId || data[1].size > stvt / 10)) {
+                if ((data[0].identifier == fixId || contactSize(&data[0]) > stvt / 10) &&
+                    (data[1].identifier == fixId || contactSize(&data[1]) > stvt / 10)) {
                     step = 2;
                     
                     fing[0][0] = data[0].px;
