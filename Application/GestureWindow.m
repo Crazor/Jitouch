@@ -81,22 +81,43 @@ static float magicMouseHeight = 800;
 - (void)drawRect:(NSRect)dirtyRect {
 }
 
+// The recognizers in Gesture.m feed this window from the multitouch thread.
+// Apply every update on the main thread, in order.
+static void onMain(dispatch_block_t block) {
+    if ([NSThread isMainThread])
+        block();
+    else
+        dispatch_async(dispatch_get_main_queue(), block);
+}
+
 - (void)addPointX:(float)x Y:(float)y {
-    [gestureView addPointX:x Y:y];
+    onMain(^{
+        [self->gestureView addPointX:x Y:y];
+    });
 }
 - (void)addRelativePointX:(float)x Y:(float)y {
-    [gestureView addRelativePointX:x Y:y];
+    onMain(^{
+        [self->gestureView addRelativePointX:x Y:y];
+    });
 }
 - (void)clear {
-    [gestureView clear];
+    onMain(^{
+        [self->gestureView clear];
+    });
 }
 
 - (void)refresh {
-    [gestureView setNeedsDisplay:YES];
+    onMain(^{
+        [self->gestureView setNeedsDisplay:YES];
+    });
 }
 - (void)setHintText:(const char*)str {
-    [gestureView setHintText:str];
-    [self refresh];
+    // str may point at a buffer the recognizer reuses; copy it first.
+    NSString *text = [NSString stringWithUTF8String:str];
+    onMain(^{
+        [self->gestureView setHintText:[text UTF8String]];
+        [self->gestureView setNeedsDisplay:YES];
+    });
 }
 
 @end

@@ -233,6 +233,15 @@ static bool familyIsMagicTrackpad(int familyID) {
     return FALSE;
 }
 
+// Runs UI work on the main thread: inline when already there, otherwise
+// queued (FIFO, so successive updates keep their order).
+static void runOnMain(dispatch_block_t block) {
+    if ([NSThread isMainThread])
+        block();
+    else
+        dispatch_async(dispatch_get_main_queue(), block);
+}
+
 static void turnOffTrackpad(void) {
     trackpadNFingers = 0;
 }
@@ -243,14 +252,16 @@ static void turnOffMagicMouse(void) {
     simulating = 0;
     disableHorizontalScroll = 0;
     quickTabSwitching = 0;
-    [cursorWindow orderOut:nil];
+    runOnMain(^{
+        [cursorWindow orderOut:nil];
+    });
 }
 
 static void turnOffCharacters(void) {
-    @autoreleasepool {
+    runOnMain(^{
         [gestureWindow clear];
         [gestureWindow orderOut:nil];
-    }
+    });
     isTrackpadRecognizing = 0;
     isMouseRecognizing = 0;
 }
@@ -352,12 +363,46 @@ static void getWindowSize(CFTypeRef winRef, CGFloat *w, CGFloat *h) {
     }
 }
 
+// Gestures are recognized on the multitouch and event-tap threads, and
+// commands run on a global queue. AX requests aimed at our own windows (the
+// Settings window, say) are serviced in-process on the calling thread, where
+// AppKit traps as soon as a window is moved, resized or ordered. Hand those to
+// the main queue; requests to other apps go out directly as before.
+static BOOL axElementIsOurs(CFTypeRef element) {
+    pid_t pid = 0;
+    return AXUIElementGetPid(element, &pid) == kAXErrorSuccess && pid == getpid();
+}
+
+static AXError axPerformAction(CFTypeRef element, CFStringRef action) {
+    if ([NSThread isMainThread] || !axElementIsOurs(element))
+        return AXUIElementPerformAction(element, action);
+    CFRetain(element);
+    dispatch_async(dispatch_get_main_queue(), ^{
+        AXUIElementPerformAction(element, action);
+        CFRelease(element);
+    });
+    return kAXErrorSuccess;
+}
+
+static AXError axSetAttributeValue(CFTypeRef element, CFStringRef attribute, CFTypeRef value) {
+    if ([NSThread isMainThread] || !axElementIsOurs(element))
+        return AXUIElementSetAttributeValue(element, attribute, value);
+    CFRetain(element);
+    CFRetain(value);
+    dispatch_async(dispatch_get_main_queue(), ^{
+        AXUIElementSetAttributeValue(element, attribute, value);
+        CFRelease(value);
+        CFRelease(element);
+    });
+    return kAXErrorSuccess;
+}
+
 static void setWindowPos(CFTypeRef window, CGFloat x, CGFloat y) {
     CGPoint t1 = CGPointMake(x, y);
     CFTypeRef newLocRef = AXValueCreate(kAXValueCGPointType, (void *)&t1);
     if (newLocRef) {
         if (window)
-            AXUIElementSetAttributeValue(window, kAXPositionAttribute, newLocRef);
+            axSetAttributeValue(window, kAXPositionAttribute, newLocRef);
         CFRelease(newLocRef);
     }
 }
@@ -366,7 +411,7 @@ static int setWindowSize(CFTypeRef window, CGFloat w, CGFloat h) {
     CGSize t2 = CGSizeMake(w, h);
     CFTypeRef newSizeRef = AXValueCreate(kAXValueCGSizeType, (void *)&t2);
     if (newSizeRef) {
-        if (window && AXUIElementSetAttributeValue(window, kAXSizeAttribute, newSizeRef) != kAXErrorSuccess) {
+        if (window && axSetAttributeValue(window, kAXSizeAttribute, newSizeRef) != kAXErrorSuccess) {
             CFRelease(newSizeRef);
             return 0;
         }
@@ -387,7 +432,7 @@ static void maximizeForemostWindow(void) {
     if (winRef) {
         CFTypeRef zoomButton;
         if (AXUIElementCopyAttributeValue(winRef, kAXZoomButtonAttribute, &zoomButton) == kAXErrorSuccess) {
-            AXUIElementPerformAction(zoomButton, kAXPressAction);
+            axPerformAction(zoomButton, kAXPressAction);
             CFRelease(zoomButton);
         }
         CFRelease(winRef);
@@ -398,7 +443,7 @@ static void minimizeForemostWindow(void) {
     if (winRef) {
         CFTypeRef minButton;
         if (AXUIElementCopyAttributeValue(winRef, kAXMinimizeButtonAttribute, &minButton) == kAXErrorSuccess) {
-            AXUIElementPerformAction(minButton, kAXPressAction);
+            axPerformAction(minButton, kAXPressAction);
             CFRelease(minButton);
         }
         CFRelease(winRef);
@@ -504,7 +549,7 @@ static CFTypeRef activateWindowAtPosition(CGFloat x, CGFloat y) {
             if (AXUIElementCopyAttributeValue(focusedElement, kAXWindowAttribute, &windowRef) != kAXErrorSuccess) {
                 windowRef = focusedElement;
             }
-            AXUIElementPerformAction(windowRef, kAXRaiseAction);
+            axPerformAction(windowRef, kAXRaiseAction);
             if (AXUIElementGetPid(windowRef, &theTgtAppPID) == kAXErrorSuccess &&
                 GetProcessForPID(theTgtAppPID, &theTgtAppPSN) == noErr &&
                 SetFrontProcessWithOptions(&theTgtAppPSN, kSetFrontProcessFrontWindowOnly) == noErr) {
@@ -544,7 +589,7 @@ static void findTabGroup2(CFTypeRef windowRef, float cx, float cy) {
                         tabY = y;
                         if (cx >= x && cx < x+w) {
                             if (fabs(findTabGroup_lx - x) > 10) {
-                                AXUIElementPerformAction(theMenu, kAXPressAction);
+                                axPerformAction(theMenu, kAXPressAction);
                                 flag = 0;
                             }
                             findTabGroup_lx = x;
@@ -557,8 +602,10 @@ static void findTabGroup2(CFTypeRef windowRef, float cx, float cy) {
         }
         CFRelease(tmp);
     }
-    NSRect scr = [[NSScreen mainScreen] frame];
-    [cursorWindow setFrameOrigin:NSMakePoint(cx - 31, scr.size.height - tabY - 20)];
+    runOnMain(^{
+        NSRect scr = [[NSScreen mainScreen] frame];
+        [cursorWindow setFrameOrigin:NSMakePoint(cx - 31, scr.size.height - tabY - 20)];
+    });
 }
 
 static int selectSafariTab(void) {
@@ -948,13 +995,14 @@ static void doCommand(NSString *gesture, int device) {
                                 [[NSWorkspace sharedWorkspace] openFile:openFilePath];
                             }
                         } else {
-                            NSAlert *alert = [[NSAlert alloc] init];
-                            [alert setMessageText:[NSString stringWithFormat:@"Can't open the file \"%@\"", openFilePath]];
-                            //[alert setInformativeText:@""];
-                            [alert setAlertStyle:NSWarningAlertStyle];
-                            [NSApp activateIgnoringOtherApps:YES];
-                            //[alert runModal];
-                            [alert beginSheetModalForWindow:[(JitouchAppDelegate*)[NSApp delegate] window] completionHandler:nil]; //use non-modal
+                            NSString *path = openFilePath;
+                            dispatch_async(dispatch_get_main_queue(), ^{
+                                NSAlert *alert = [[NSAlert alloc] init];
+                                [alert setMessageText:[NSString stringWithFormat:@"Can't open the file \"%@\"", path]];
+                                [alert setAlertStyle:NSWarningAlertStyle];
+                                [NSApp activateIgnoringOtherApps:YES];
+                                [alert beginSheetModalForWindow:[(JitouchAppDelegate*)[NSApp delegate] window] completionHandler:nil]; //use non-modal
+                            });
                         }
                     }
                 } else if ([commandDict objectForKey:@"OpenURL"]) {
@@ -995,7 +1043,9 @@ static void setCursorWindowAtMouse(void) {
     CGEventRef ourEvent = CGEventCreate(NULL);
     CGPoint location = CGEventGetUnflippedLocation(ourEvent);
     CFRelease(ourEvent);
-    [cursorWindow setFrameOrigin:NSMakePoint(location.x - 31, location.y - 29)];
+    runOnMain(^{
+        [cursorWindow setFrameOrigin:NSMakePoint(location.x - 31, location.y - 29)];
+    });
 }
 
 
@@ -2610,11 +2660,11 @@ static int gestureMagicMouseThumb(const Finger *data, int nFingers) {
                     findTabGroup_lx = -99999;
                     if (selectSafariTab()) { // mouse is on Safari
                         cursorImageType = 2;
-                        @autoreleasepool {
+                        dispatch_async(dispatch_get_main_queue(), ^{
                             [cursorWindow display];
                             [cursorWindow setLevel:NSScreenSaverWindowLevel];
                             [cursorWindow makeKeyAndOrderFront:nil];
-                        }
+                        });
                         type = 1;
                         quickTabSwitching = 1;
                     }
@@ -2637,9 +2687,9 @@ static int gestureMagicMouseThumb(const Finger *data, int nFingers) {
             }
             ret = tb + 1;
         } else if (type == 1) {
-            @autoreleasepool {
+            runOnMain(^{
                 [cursorWindow orderOut:nil];
-            }
+            });
             type = 0;
             quickTabSwitching = 0;
             
@@ -2655,9 +2705,9 @@ static int gestureMagicMouseThumb(const Finger *data, int nFingers) {
             }
         }
     } else if (type == 1) {
-        @autoreleasepool {
+        runOnMain(^{
             [cursorWindow orderOut:nil];
-        }
+        });
         type = 0;
         quickTabSwitching = 0;
         
@@ -3987,10 +4037,11 @@ static int mouseRecognizer(float x, float y, int step) {
             left = 10000;
             right = -10000;
             distCounter = 0;
+            float dx = x - firstPos[0], dy = y - firstPos[1];
             dispatch_async(dispatch_get_main_queue(), ^{
                 [gestureWindow setHintText: emptyString];
                 [gestureWindow setUpWindowForMagicMouse];
-                [gestureWindow addRelativePointX:x-firstPos[0] Y:y-firstPos[1]];
+                [gestureWindow addRelativePointX:dx Y:dy];
             });
         };
         
@@ -4131,10 +4182,11 @@ static void trackpadRecognizerOne(const Finger *data, int nFingers, double times
                     left = 1;
                     right = 0;
                     
+                    float startX = data[0].px, startY = data[0].py;
                     dispatch_async(dispatch_get_main_queue(), ^{
                         [gestureWindow setHintText: emptyString];
                         [gestureWindow setUpWindowForTrackpad];
-                        [gestureWindow addPointX:data[0].px Y:data[0].py];
+                        [gestureWindow addPointX:startX Y:startY];
                         [gestureWindow display];
                         [gestureWindow setLevel:NSScreenSaverWindowLevel];
                         [gestureWindow makeKeyAndOrderFront:nil];
@@ -4186,9 +4238,7 @@ static void trackpadRecognizerOne(const Finger *data, int nFingers, double times
                 @autoreleasepool {
                     lpos[0] = data[0].px;
                     lpos[1] = data[0].py;
-                    dispatch_async(dispatch_get_main_queue(), ^{
-                        [gestureWindow addPointX:data[0].px Y:data[0].py];
-                    });
+                    [gestureWindow addPointX:lpos[0] Y:lpos[1]];
                 }
                 hintTime = timestamp;
                 [gestureWindow setHintText: emptyString];
@@ -4245,11 +4295,9 @@ static void trackpadRecognizerTwo(const Finger *data, int nFingers, double times
                 left = 1;
                 right = 0;
                 
+                distCounter = 0;
                 dispatch_async(dispatch_get_main_queue(), ^{
                     [gestureWindow setHintText: emptyString];
-                    
-                    distCounter = 0;
-                    
                     [gestureWindow setUpWindowForTrackpad];
                     [gestureWindow addPointX:x Y:y];
                 });
