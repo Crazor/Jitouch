@@ -25,6 +25,7 @@
 #import "Gesture.h"
 #import "CursorWindow.h"
 #import "TouchVisualizer.h"
+#import "LoginItem.h"
 #import <Carbon/Carbon.h>
 #import <CoreFoundation/CFPreferences.h>
 
@@ -38,6 +39,8 @@ CGKeyCode keyMap[128]; // for dvorak support
 #pragma mark - Menu
 
 - (BOOL)validateMenuItem:(NSMenuItem *)item {
+    if (item.action == @selector(toggleLaunchAtLogin:))
+        item.state = LoginItem.enabled ? NSControlStateValueOn : NSControlStateValueOff;
     return YES;
 }
 
@@ -51,8 +54,9 @@ CGKeyCode keyMap[128]; // for dvorak support
 
     //[theMenu insertItem:[NSMenuItem separatorItem] atIndex:1];
     [theMenu insertItemWithTitle:@"Open Preferences..." action:@selector(preferences:) keyEquivalent:@"" atIndex:1];
-    [theMenu insertItem:[NSMenuItem separatorItem] atIndex:2];
-    [theMenu insertItemWithTitle:@"Quit Jitouch" action:@selector(quit:) keyEquivalent:@"" atIndex:3];
+    [theMenu insertItemWithTitle:@"Launch at Login" action:@selector(toggleLaunchAtLogin:) keyEquivalent:@"" atIndex:2];
+    [theMenu insertItem:[NSMenuItem separatorItem] atIndex:3];
+    [theMenu insertItemWithTitle:@"Quit Jitouch" action:@selector(quit:) keyEquivalent:@"" atIndex:4];
 #ifdef DEBUG
     [theMenu insertItemWithTitle:@"Show Touch Visualizer" action:@selector(showTouchVisualizer:) keyEquivalent:@"" atIndex:2];
 #endif
@@ -93,8 +97,12 @@ CGKeyCode keyMap[128]; // for dvorak support
 }
 #endif
 
+- (void)toggleLaunchAtLogin:(id)sender {
+    [LoginItem setEnabled:!LoginItem.enabled];
+}
+
 - (void)quit:(id)sender {
-    [preferencesWindowController unloadJitouchLaunchAgents];
+    [LoginItem unloadOwnLegacyJob];
     [NSApp terminate: sender];
 }
 
@@ -190,6 +198,9 @@ void languageChanged(CFNotificationCenterRef center, void *observer, CFStringRef
 */
 
 - (void)applicationDidFinishLaunching:(NSNotification *)aNotification {
+    [LoginItem removeLegacyLaunchAgents];
+    [LoginItem enableOnFirstLaunch];
+
     preferencesWindowController = [[JitouchPref alloc] init];
     
     [Settings loadSettings];

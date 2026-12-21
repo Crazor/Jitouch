@@ -19,8 +19,9 @@ Jitouch used to ship as a System Preferences pane with a separate helper app. It
 ## Key source files
 
 - [Gesture.m](../Application/Gesture.m): the gesture engine, the heart of the app. See [GESTURES.md](GESTURES.md) for a walkthrough.
-- [JitouchAppDelegate.m](../Application/JitouchAppDelegate.m): app lifecycle. Loads settings, checks the Accessibility permission, starts the gesture engine, manages the menu bar item (on/off, Settings, Quit) and reloads the engine after wake.
-- [JitouchPref.m](../Application/JitouchPref.m): controller of the settings window (`Preferences.xib`). It also still contains the LaunchAgent code that starts Jitouch at login.
+- [JitouchAppDelegate.m](../Application/JitouchAppDelegate.m): app lifecycle. Loads settings, checks the Accessibility permission, starts the gesture engine, manages the menu bar item (on/off, Settings, Launch at Login, Quit) and reloads the engine after wake.
+- [JitouchPref.m](../Application/JitouchPref.m): controller of the settings window (`Preferences.xib`).
+- [LoginItem.m](../Application/LoginItem.m): launch at login via `SMAppService.mainApp` (turned on at first launch of a Release build), and removal of the LaunchAgents that earlier versions installed.
 - [TrackpadTab.m](../Application/TrackpadTab.m), [MagicMouseTab.m](../Application/MagicMouseTab.m), [RecognitionTab.m](../Application/RecognitionTab.m): the per-device settings tabs: gesture lists, per-app command tables and options.
 - [GesturePreviewView.m](../Application/GesturePreviewView.m): animated illustrations of each gesture in the settings window.
 - [Settings.m](../Application/Settings.m): reads and writes the settings in `~/Library/Preferences/<bundle ID>.plist` via `CFPreferences`, and creates the defaults on first launch.

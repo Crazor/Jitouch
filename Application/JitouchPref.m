@@ -56,9 +56,6 @@ CFMachPortRef eventTap;
         [Settings setKey:@"enAll" withInt:value];
 
         [self enUpdated];
-        if (enAll) {
-            [self loadJitouchLaunchAgent];
-        }
     } else if (sender == cbShowIcon) {
         int value = [sender state] == NSControlStateValueOn ? 1: 0;
         [Settings setKey:@"ShowIcon" withInt:value];
@@ -85,29 +82,12 @@ CFMachPortRef eventTap;
 
 #pragma mark -
 
-- (BOOL)jitouchIsRunning {
-    NSArray *apps = [[NSWorkspace sharedWorkspace] runningApplications];
-    for (NSRunningApplication *app in apps) {
-        if ([app.bundleIdentifier isEqualToString:@"com.jitouch.Jitouch"]
-            | [app.bundleIdentifier isEqualToString:@"app.jitouch.Jitouch"])
-            return YES;
-    }
-    return NO;
-}
-
 - (void)settingsUpdated:(NSNotification *)aNotification {
     NSDictionary *d = [aNotification userInfo];
     [Settings readSettings2:d];
 
     [scAll setSelectedSegment:enAll];
     [self enUpdated];
-}
-
-
-- (void)killAllJitouchs {
-    NSString *script = @"killall Jitouch";
-    NSArray *shArgs = [NSArray arrayWithObjects:@"-c", script, @"", nil];
-    [NSTask launchedTaskWithLaunchPath:@"/bin/sh" arguments:shArgs];
 }
 
 
@@ -125,131 +105,6 @@ static CGEventRef CGEventCallback(CGEventTapProxy proxy, CGEventType type, CGEve
     return event;
 }
 
-
-- (void)removeJitouchFromLoginItems{
-    LSSharedFileListRef loginListRef = LSSharedFileListCreate(NULL, kLSSharedFileListSessionLoginItems, NULL);
-    if (loginListRef) {
-        // delete all shortcuts to jitouch in the login items
-        UInt32 seedValue;
-        NSArray *loginItemsArray = (NSArray *)CFBridgingRelease(LSSharedFileListCopySnapshot(loginListRef, &seedValue));
-        for (id item in loginItemsArray) {
-            LSSharedFileListItemRef itemRef = (__bridge LSSharedFileListItemRef)item;
-            CFURLRef thePath;
-            if (LSSharedFileListItemResolve(itemRef, 0, (CFURLRef*) &thePath, NULL) == noErr) {
-                NSRange range = [[(__bridge NSURL*)thePath path] rangeOfString:@"Jitouch"];
-                if (range.location != NSNotFound)
-                    LSSharedFileListItemRemove(loginListRef, itemRef);
-            }
-        }
-    }
-}
-
-- (NSData *)generateJitouchLaunchAgent:(NSError**)error {
-    if (error) { *error = nil; }
-    NSString *plistPath = [[NSBundle mainBundle]
-                           pathForResource:@"app.jitouch.Jitouch" ofType:@"plist"];
-    // TODO: throw error when plist is not in the bundle
-    NSData *launchAgentXML = [[NSFileManager defaultManager] contentsAtPath:plistPath];
-    NSString *home = NSHomeDirectory();
-
-    NSMutableDictionary *launchAgent = [NSPropertyListSerialization
-                                 propertyListWithData:launchAgentXML
-                                 options:NSPropertyListMutableContainersAndLeaves
-                                 format:NULL
-                                 error:error];
-    if (error && *error) {
-        DDLogWarn(@"Error serializing Launch Agent plist");
-        return launchAgentXML;
-    }
-
-    NSString *jitouchPath = [[NSBundle mainBundle] executablePath];
-    launchAgent[@"Program"] = jitouchPath;
-    launchAgent[@"StandardErrorPath"] = [NSString stringWithFormat:@"%@/Library/Logs/app.jitouch.Jitouch.log", home];
-    launchAgentXML = [NSPropertyListSerialization
-                      dataWithPropertyList:launchAgent format:NSPropertyListXMLFormat_v1_0 options:0 error:error];
-    return launchAgentXML;
-}
-
-- (void)loadJitouchLaunchAgent {
-    NSString *plistPath = [@"~/Library/LaunchAgents/app.jitouch.Jitouch.plist" stringByStandardizingPath];
-    NSArray *loadArgs = [NSArray arrayWithObjects:@"load",
-                         plistPath,
-                         nil];
-    NSTask *loadTask = [NSTask launchedTaskWithLaunchPath:@"/bin/launchctl" arguments:loadArgs];
-    DDLogInfo(@"Loading %@", plistPath);
-    [loadTask waitUntilExit];
-}
-
-- (void)unloadJitouchLaunchAgents {
-    NSArray *plistPaths = @[
-        @"~/Library/LaunchAgents/com.jitouch.Jitouch.plist",
-        @"~/Library/LaunchAgents/app.jitouch.Jitouch.plist"
-    ];
-    for (NSString *tildePath in plistPaths) {
-        // NSFileManager does not expand "~"; without this the check never
-        // matches, nothing is unloaded, and KeepAlive relaunches us on Quit.
-        NSString *plistPath = [tildePath stringByStandardizingPath];
-        if ([[NSFileManager defaultManager] fileExistsAtPath:plistPath])
-        {
-            NSArray *unloadArgs = [NSArray arrayWithObjects:@"unload",
-                                   plistPath,
-                                   nil];
-            NSTask *unloadTask = [NSTask launchedTaskWithLaunchPath:@"/bin/launchctl" arguments:unloadArgs];
-            DDLogInfo(@"Unloading %@", plistPath);
-            [unloadTask waitUntilExit];
-        }
-    }
-}
-
-- (void)addJitouchLaunchAgent {
-    NSError *error;
-    NSData *launchAgent = [self generateJitouchLaunchAgent:&error];
-    if (error) {
-        DDLogInfo(@"Error generating LaunchAgent: %@", [error localizedDescription]);
-        return;
-    }
-    NSString *plistPath = [@"~/Library/LaunchAgents/app.jitouch.Jitouch.plist" stringByStandardizingPath];
-    NSString *launchAgentPath = [@"~/Library/LaunchAgents" stringByStandardizingPath];
-    NSFileManager *fm = [NSFileManager defaultManager];
-    // exit if the LaunchAgent plist already matches
-    if ([fm fileExistsAtPath:plistPath] &&
-        [launchAgent isEqualToData:[fm contentsAtPath:plistPath]]) {
-        return;
-    }
-    // create the LaunchAgents directory
-    BOOL isDir;
-    BOOL exists = [fm fileExistsAtPath:launchAgentPath isDirectory:&isDir];
-    if (!exists) {
-        BOOL success = [fm createDirectoryAtPath:launchAgentPath withIntermediateDirectories:NO attributes:nil error:&error];
-        if (!success || error) {
-            DDLogInfo(@"Error creating LaunchAgents directory at %@: %@", launchAgentPath, [error localizedDescription]);
-        } else {
-            DDLogInfo(@"Created the LaunchAgents directory at %@", launchAgentPath);
-        }
-    } else if (!isDir) {
-        DDLogInfo(@"Error creating LaunchAgent at %@: ~/Library/LaunchAgents is not a directory.", plistPath);
-    }
-
-    // unload LaunchAgents
-    [self unloadJitouchLaunchAgents];
-
-    // write the new LaunchAgent plist
-    [launchAgent writeToFile:plistPath options:NSDataWritingAtomic error:&error];
-    if (error) {
-        DDLogInfo(@"Error creating LaunchAgent at %@: %@", plistPath, [error localizedDescription]);
-    }
-    else {
-        DDLogInfo(@"Updated LaunchAgent at %@", plistPath);
-    }
-
-    // in case an older Jitouch is still around
-    [self removeJitouchFromLoginItems];
-    //[self killAllJitouchs];
-
-    [self loadJitouchLaunchAgent];
-
-    DDLogInfo(@"Reloaded LaunchAgent at %@", plistPath);
-}
 
 - (IBAction)resetTCC:(id)sender {
     NSAlert *alert = [[NSAlert alloc] init];
@@ -284,13 +139,6 @@ static CGEventRef CGEventCallback(CGEventTapProxy proxy, CGEventType type, CGEve
     [sdSensitivity setFloatValue:stvt];
 
     [self enUpdated];
-
-    BOOL running = [self jitouchIsRunning];
-    if (running && hasPreviousVersion) {
-        [self killAllJitouchs];
-        //running = NO;
-    }
-    [self addJitouchLaunchAgent];
 
     NSInteger tabIndex = 0;
     if ([settings objectForKey:@"LastTab"] && (tabIndex=[mainTabView indexOfTabViewItemWithIdentifier:[settings objectForKey:@"LastTab"]]) != NSNotFound) {
