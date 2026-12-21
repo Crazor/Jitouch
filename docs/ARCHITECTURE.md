@@ -10,6 +10,7 @@ Jitouch used to ship as a System Preferences pane with a separate helper app. It
 
 - [Application/](../Application/): all source code, XIBs, assets, `Info.plist` and entitlements
 - [Config/](../Config/): build settings (`Debug.xcconfig`, and the gitignored `Local.xcconfig` for local signing)
+- [Tools/](../Tools/): icon generation. `make-icons.sh` renders the "Ji" glyph layer of the app icon (`Application/AppIcon.icon`, an Icon Composer document) and the menu bar template images from `render-icon.swift`, using the Mukta Mahee font that ships with macOS. `make-volume-icon.sh` renders the DMG's volume icon from `AppIcon.icon` during `make dist`.
 - [docs/](.): this document, [GESTURES.md](GESTURES.md), [TOUCHSCREEN.md](TOUCHSCREEN.md) (why the PROLED XDR touchscreen is not supported) and the architecture decision records in [adr/](adr/)
 - `Pods/` (generated, not tracked): CocoaPods dependencies, Sparkle for updates and CocoaLumberjack for logging
 - [Jitouch.xcworkspace](../Jitouch.xcworkspace) and [Makefile](../Makefile): build entry points
