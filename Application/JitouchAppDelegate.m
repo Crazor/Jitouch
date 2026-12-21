@@ -81,16 +81,22 @@ CursorWindow *cursorWindow;
     theItem = nil;
 }
 
-// The logo with a warning triangle cut into its bottom-right corner, for
-// while Jitouch lacks the permission. A template image, like the logo.
+// The logo with an orange warning triangle in its bottom-right corner, for
+// while Jitouch lacks the permission. A template image can only be one
+// color, so the logo is drawn in the menu bar's text color by hand: the
+// drawing handler runs again for each appearance.
 static NSImage *WithWarningBadge(NSImage *logo) {
     NSImageSymbolConfiguration *config =
-        [NSImageSymbolConfiguration configurationWithPointSize:7 weight:NSFontWeightBold];
+        [[NSImageSymbolConfiguration configurationWithPointSize:7 weight:NSFontWeightBold]
+            configurationByApplyingConfiguration:
+                [NSImageSymbolConfiguration configurationWithPaletteColors:@[NSColor.whiteColor, NSColor.systemOrangeColor]]];
     NSImage *badge = [[NSImage imageWithSystemSymbolName:@"exclamationmark.triangle.fill"
                                 accessibilityDescription:nil] imageWithSymbolConfiguration:config];
     NSSize size = logo.size;
     NSImage *image = [NSImage imageWithSize:size flipped:NO drawingHandler:^BOOL(NSRect rect) {
         [logo drawInRect:rect];
+        [NSColor.labelColor set];
+        NSRectFillUsingOperation(rect, NSCompositingOperationSourceAtop);
         NSSize b = badge.size;
         NSRect badgeRect = NSMakeRect(size.width - b.width, 0, b.width, b.height);
         // Clear a margin around the triangle so it reads apart from the logo.
@@ -107,9 +113,10 @@ static NSImage *WithWarningBadge(NSImage *logo) {
 
 - (void)updateIconImage {
     NSImage *img = [NSImage imageNamed:enAll ? @"logosmall" : @"logosmalloff"];
-    if (!InputWatchdog.accessibilityTrusted)
+    if (InputWatchdog.accessibilityTrusted)
+        img.template = YES;
+    else
         img = WithWarningBadge(img);
-    [img setTemplate:YES];
     [theItem setImage:img];
 }
 
