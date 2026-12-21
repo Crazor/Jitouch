@@ -27,8 +27,12 @@
 #import "TouchVisualizer.h"
 #import "LoginItem.h"
 #import "LegacyCleanup.h"
+#import "InputWatchdog.h"
 #import <Carbon/Carbon.h>
 #import <CoreFoundation/CFPreferences.h>
+
+// Tags of the menu entries shown while the Accessibility permission is missing.
+enum { kPermissionItemTag = 1, kPermissionSeparatorTag = 2 };
 
 CursorWindow *cursorWindow;
 
@@ -59,6 +63,8 @@ CursorWindow *cursorWindow;
     [theMenu insertItemWithTitle:@"Quit Jitouch" action:@selector(quit:) keyEquivalent:@"" atIndex:4];
 #ifdef DEBUG
     [theMenu insertItemWithTitle:@"Show Touch Visualizer" action:@selector(showTouchVisualizer:) keyEquivalent:@"" atIndex:2];
+    [theMenu insertItemWithTitle:@"Debug: Disable Event Tap" action:@selector(debugDisableEventTap:) keyEquivalent:@"" atIndex:3];
+    [theMenu insertItemWithTitle:@"Debug: Stop Multitouch Devices" action:@selector(debugStopDevices:) keyEquivalent:@"" atIndex:4];
 #endif
 
     NSStatusBar *bar = [NSStatusBar systemStatusBar];
@@ -74,7 +80,7 @@ CursorWindow *cursorWindow;
 }
 
 - (void)updateIconImage {
-    if (enAll) {
+    if (enAll && InputWatchdog.accessibilityTrusted) {
         NSImage *img = [NSImage imageNamed:@"logosmall"];
         [img setTemplate:YES];
         [theItem setImage:img];
@@ -82,6 +88,34 @@ CursorWindow *cursorWindow;
         NSImage *img = [NSImage imageNamed:@"logosmalloff"];
         [img setTemplate:YES];
         [theItem setImage:img];
+    }
+}
+
+- (void)openAccessibilitySettings:(id)sender {
+    // Asking with the prompt option is what adds Jitouch to the
+    // Accessibility list; the settings pane alone shows only apps that
+    // already asked.
+    AXIsProcessTrustedWithOptions((CFDictionaryRef)@{(__bridge id)kAXTrustedCheckOptionPrompt: @YES});
+    [NSWorkspace.sharedWorkspace openURL:[NSURL URLWithString:
+        @"x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"]];
+}
+
+// Shows "Allow Accessibility Access…" at the top of the menu while Jitouch
+// lacks the permission, and removes it once granted.
+- (void)updatePermissionItem {
+    BOOL missing = !InputWatchdog.accessibilityTrusted;
+    NSMenuItem *item = [theMenu itemWithTag:kPermissionItemTag];
+    if (missing && !item) {
+        item = [[NSMenuItem alloc] initWithTitle:@"Allow Accessibility Access…"
+                                          action:@selector(openAccessibilitySettings:) keyEquivalent:@""];
+        item.tag = kPermissionItemTag;
+        NSMenuItem *separator = [NSMenuItem separatorItem];
+        separator.tag = kPermissionSeparatorTag;
+        [theMenu insertItem:separator atIndex:0];
+        [theMenu insertItem:item atIndex:0];
+    } else if (!missing && item) {
+        [theMenu removeItem:item];
+        [theMenu removeItem:[theMenu itemWithTag:kPermissionSeparatorTag]];
     }
 }
 
@@ -94,6 +128,14 @@ CursorWindow *cursorWindow;
 #ifdef DEBUG
 - (void)showTouchVisualizer:(id)sender {
     [[TouchVisualizer shared] showWindow];
+}
+
+- (void)debugDisableEventTap:(id)sender {
+    [gesture debugDisableEventTap];
+}
+
+- (void)debugStopDevices:(id)sender {
+    [gesture debugStopDevices];
 }
 #endif
 
@@ -113,11 +155,9 @@ CursorWindow *cursorWindow;
         [self hideIcon];
     }
     if (theItem) {
-        if (enAll) {
-            [[theMenu itemAtIndex:0] setTitle:@"Turn Jitouch Off"];
-        } else {
-            [[theMenu itemAtIndex:0] setTitle:@"Turn Jitouch On"];
-        }
+        NSMenuItem *toggle = [theMenu itemAtIndex:[theMenu indexOfItemWithTarget:nil andAction:@selector(switchChange:)]];
+        toggle.title = enAll ? @"Turn Jitouch Off" : @"Turn Jitouch On";
+        [self updatePermissionItem];
         [self updateIconImage];
     }
 }
@@ -186,12 +226,20 @@ CursorWindow *cursorWindow;
     [self checkAXAPIwithPrompt:NO andReset:YES];
     
     gesture = [[Gesture alloc] init];
+    [InputWatchdog startWithGesture:gesture];
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(accessibilityChanged:)
+                                                 name:InputWatchdogAccessibilityDidChangeNotification object:nil];
+    [self refreshMenu];
 
     //[self showIcon];
 
     [[[NSWorkspace sharedWorkspace] notificationCenter] addObserver:self selector:@selector(wokeUp:) name:NSWorkspaceDidWakeNotification object: NULL];
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(settingsUpdated:) name:JTSettingsDidChangeNotification object:nil];
 
+}
+
+- (void)accessibilityChanged:(NSNotification *)aNotification {
+    [self refreshMenu];
 }
 
 - (void)wokeUp:(NSNotification *)aNotification {

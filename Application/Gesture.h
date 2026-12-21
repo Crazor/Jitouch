@@ -23,7 +23,20 @@
 @interface Gesture : NSObject
 
 - (id)init;
+/// Stops and restarts all multitouch devices. Returns at once; the devices
+/// restart a second later.
 - (void)reload;
+
+// Event tap control for the InputWatchdog. Main thread only.
+- (BOOL)eventTapIsEnabled;
+- (BOOL)enableEventTap;
+- (BOOL)recreateEventTap;
+
+#ifdef DEBUG
+// Break an input path on purpose, to watch the InputWatchdog repair it.
+- (void)debugDisableEventTap;
+- (void)debugStopDevices;
+#endif
 
 @end
 

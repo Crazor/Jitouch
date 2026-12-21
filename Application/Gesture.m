@@ -34,6 +34,7 @@
 #import "SizeHistory.h"
 #import "KeyUtility.h"
 #import "TouchVisualizer.h"
+#import "InputWatchdog.h"
 
 #define TRACKPAD 0
 #define MAGICMOUSE 1
@@ -148,7 +149,9 @@ static AXUIElementRef systemWideElement = NULL;
 
 
 static CFMachPortRef eventTap;
-static BOOL recreatingEventTap;
+static CFRunLoopSourceRef eventTapSource;
+// Set while reload has stopped the devices and not yet restarted them.
+static BOOL devicesReloading;
 
 static int quickTabSwitching;
 
@@ -2081,11 +2084,25 @@ static void gestureTrackpadAutoScroll(const Finger *data, int nFingers, double t
 }
 
 
+static void noteFrameForWatchdog(BOOL trackpad, const Finger *data, int nFingers) {
+    int touching = 0;
+    const Finger *first = NULL;
+    for (int i = 0; i < nFingers; i++) {
+        if (data[i].state == MTTouchStateTouching) {
+            if (!first)
+                first = &data[i];
+            touching++;
+        }
+    }
+    InputWatchdogNoteFrame(trackpad, touching, first ? first->px : 0, first ? first->py : 0);
+}
+
 static int trackpadCallback(MTDeviceRef device, Finger *data, int nFingers, double timestamp, int frame) {
     LogTouchDebug("TrackpadCallback %p", device);
 #ifdef DEBUG
     visualizeFrame(device, data, nFingers, timestamp, frame);
 #endif
+    noteFrameForWatchdog(YES, data, nFingers);
     trackpadNFingers = nFingers;
     if (nFingers == 2) {
         twoFingersDistance = lenSqrF(data, 0, 1);
@@ -2816,6 +2833,7 @@ static int magicMouseCallback(MTDeviceRef device, Finger *data, int nFingers, do
 #ifdef DEBUG
     visualizeFrame(device, data, nFingers, timestamp, frame);
 #endif
+    noteFrameForWatchdog(NO, data, nFingers);
     
     if (!enAll || !enMMAll) {
         turnOffMagicMouse();
@@ -2942,6 +2960,11 @@ static void detachDevice(MTDeviceRef device, int familyID) {
 - (void)addMultitouchDevice:(NSTimer*)theTimer {
     BOOL found = NO;
     NSMutableDictionary* dict = [theTimer userInfo];
+    if (devicesReloading) {
+        // reload attaches every device once it finishes; come back after.
+        [NSTimer scheduledTimerWithTimeInterval:1.0 target:me selector:@selector(addMultitouchDevice:) userInfo:dict repeats:NO];
+        return;
+    }
     int attemptMT = [dict[@"Attempt"] intValue];
     uint64_t newDeviceMultitouchID = [dict[@"Multitouch ID"] unsignedIntegerValue];
     os_log_debug(LogDevice(), "Adding device: %"PRIu64", try %d", newDeviceMultitouchID, attemptMT);
@@ -3077,6 +3100,8 @@ static void multitouchDeviceRemoved(void* refCon, io_iterator_t iterator) {
 #pragma mark - CGEventCallback
 
 static CGEventRef CGEventCallback(CGEventTapProxy proxy, CGEventType type, CGEventRef event, void *refcon) {
+    if (type != kCGEventTapDisabledByTimeout && type != kCGEventTapDisabledByUserInput)
+        InputWatchdogNoteTapEvent(type, event);
     if (type == kCGEventLeftMouseDown) {
         double timeInterval = fabs([lastTwoFingerDate timeIntervalSinceNow]);
         bool suppress = trackpadHasTwoFingers || timeInterval < 0.05;
@@ -3206,20 +3231,11 @@ static CGEventRef CGEventCallback(CGEventTapProxy proxy, CGEventType type, CGEve
     } else if (type == kCGEventTapDisabledByUserInput) {
         CGEventTapEnable(eventTap, true);
     } else if (type == kCGEventTapDisabledByTimeout) {
-        dispatch_async(dispatch_get_global_queue(QOS_CLASS_DEFAULT, 0), ^{
-            if (recreatingEventTap) return;
-            recreatingEventTap = TRUE;
-            os_log(LogEventTap(), "Received kCGEventTapDisabledByTimeout; attempting to recreate CGEventTap. Allow Jitouch in System Preferences -> Privacy -> Accessibility.");
-            CFMachPortInvalidate(eventTap);
-            CFRelease(eventTap);
-            eventTap = [me createEventTap];
-            if (eventTap == nil) {
-                os_log_error(LogEventTap(), "Could not create CGEventTap. Scheduling retries.");
-                eventTapTries = 0;
-                [NSTimer scheduledTimerWithTimeInterval:1.0 target:me selector:@selector(createEventTapTimer:) userInfo:nil repeats:NO];
-            } else {
-                recreatingEventTap = FALSE;
-            }
+        // Recreate the tap outside its own callback. If that fails (no
+        // Accessibility permission), the InputWatchdog keeps retrying.
+        dispatch_async(dispatch_get_main_queue(), ^{
+            os_log(LogEventTap(), "Received kCGEventTapDisabledByTimeout; recreating the event tap.");
+            [me recreateEventTap];
         });
         return NULL;
     }
@@ -3323,29 +3339,57 @@ static CGEventRef CGEventCallback(CGEventTapProxy proxy, CGEventType type, CGEve
         CGEventTapEnable(eventTap, true);
         runLoopSource = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, eventTap, 0);
         CFRunLoopAddSource(CFRunLoopGetMain(), runLoopSource, kCFRunLoopCommonModes);
+        eventTapSource = runLoopSource;
     }
     
     return eventTap;
 }
 
-int eventTapTries = 0;
+- (BOOL)eventTapIsEnabled {
+    return eventTap != NULL && CGEventTapIsEnabled(eventTap);
+}
 
-- (void)createEventTapTimer:(NSTimer *)timer {
-    CFMachPortRef newEventTap = nil;
-    newEventTap = [me createEventTap];
-    if (newEventTap == nil) {
-        os_log_info(LogEventTap(), "Could not create CGEventTap (try %d)", eventTapTries);
-        eventTapTries++;
-        if (eventTapTries < 360) {
-            [NSTimer scheduledTimerWithTimeInterval:1.0 target:me selector:@selector(createEventTapTimer:) userInfo:nil repeats:NO];
-        } else {
-            os_log_error(LogEventTap(), "Could not create CGEventTap after 5 minutes. Perhaps try removing Jitouch permissions and relaunching Jitouch.");
-        }
-    } else {
-        os_log_info(LogEventTap(), "CGEventTap created");
-        eventTap = newEventTap;
-        recreatingEventTap = FALSE;
+- (BOOL)enableEventTap {
+    if (eventTap == NULL)
+        return NO;
+    CGEventTapEnable(eventTap, true);
+    return CGEventTapIsEnabled(eventTap);
+}
+
+#ifdef DEBUG
+- (void)debugDisableEventTap {
+    os_log(LogEventTap(), "Debug: disabling the event tap.");
+    if (eventTap != NULL)
+        CGEventTapEnable(eventTap, false);
+}
+
+- (void)debugStopDevices {
+    os_log(LogDevice(), "Debug: stopping the multitouch devices.");
+    for (CFIndex i = 0; i < CFArrayGetCount(deviceList); i++) {
+        MTDeviceRef device = (MTDeviceRef)CFArrayGetValueAtIndex(deviceList, i);
+        int familyID;
+        MTDeviceGetFamilyID(device, &familyID);
+        detachDevice(device, familyID);
     }
+}
+#endif
+
+// Main thread only.
+- (BOOL)recreateEventTap {
+    if (eventTap != NULL) {
+        CFMachPortInvalidate(eventTap);
+        CFRelease(eventTap);
+        eventTap = NULL;
+    }
+    if (eventTapSource != NULL) {
+        CFRunLoopRemoveSource(CFRunLoopGetMain(), eventTapSource, kCFRunLoopCommonModes);
+        CFRelease(eventTapSource);
+        eventTapSource = NULL;
+    }
+    eventTap = [self createEventTap];
+    if (eventTap != NULL)
+        os_log_info(LogEventTap(), "Created the event tap.");
+    return eventTap != NULL;
 }
 
 #pragma mark - Init
@@ -3413,10 +3457,8 @@ CFMutableArrayRef deviceList;
         
         eventTap = [me createEventTap];
         if (eventTap == nil) {
-            os_log_error(LogEventTap(), "Could not create CGEventTap. Allow Jitouch in System Preferences -> Privacy -> Accessibility.");
-            recreatingEventTap = TRUE;
-            eventTapTries = 0;
-            [NSTimer scheduledTimerWithTimeInterval:1.0 target:me selector:@selector(createEventTapTimer:) userInfo:nil repeats:NO];
+            // The InputWatchdog retries once the permission is granted.
+            os_log_error(LogEventTap(), "Could not create the event tap. Allow Jitouch in System Settings → Privacy & Security → Accessibility.");
         }
         
         gestureWindow = [[GestureWindow alloc] init];
@@ -3428,6 +3470,9 @@ CFMutableArrayRef deviceList;
 }
 
 - (void)reload {
+    if (devicesReloading)
+        return;
+    devicesReloading = YES;
     os_log_debug(LogLifecycle(), "Reloading gestures.");
     for (CFIndex i = 0; i < CFArrayGetCount(deviceList); i++) {
         MTDeviceRef device = (MTDeviceRef)CFArrayGetValueAtIndex(deviceList, i);
@@ -3439,8 +3484,10 @@ CFMutableArrayRef deviceList;
         detachDevice(device, familyID);
         os_log_debug(LogDevice(), "Device %li %"PRIu64" family %d is %{public}s", (long)i, deviceID, familyID, (MTDeviceIsRunning(device)) ? "running" : "not running");
     }
+    // Give the devices a second to stop, without blocking the main thread.
+    // The stopped list stays in place meanwhile; addMultitouchDevice: waits.
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), ^{
     CFRelease(deviceList);
-    sleep(1);
     deviceList = MTDeviceCreateList();
     for (CFIndex i = 0; i < CFArrayGetCount(deviceList); i++) {
         MTDeviceRef device = (MTDeviceRef)CFArrayGetValueAtIndex(deviceList, i);
@@ -3452,6 +3499,8 @@ CFMutableArrayRef deviceList;
         attachDevice(device, familyID, deviceID);
         os_log_debug(LogDevice(), "Device %li %"PRIu64" family %d is %{public}s", (long)i, deviceID, familyID, (MTDeviceIsRunning(device)) ? "running" : "not running");
     }
+    devicesReloading = NO;
+    });
 }
 
 #pragma mark - Character Recognizer
