@@ -12,7 +12,7 @@ Jitouch used to ship as a System Preferences pane with a separate helper app. It
 - [Config/](../Config/): build settings (`Debug.xcconfig`, and the gitignored `Local.xcconfig` for local signing)
 - [Tools/](../Tools/): icon generation. `make-icons.sh` renders the "Ji" glyph layer of the app icon (`Application/AppIcon.icon`, an Icon Composer document) and the menu bar template images from `render-icon.swift`, using the Mukta Mahee font that ships with macOS. `make-volume-icon.sh` renders the DMG's volume icon from `AppIcon.icon` during `make dist`.
 - [docs/](.): this document, [GESTURES.md](GESTURES.md), [TOUCHSCREEN.md](TOUCHSCREEN.md) (why the PROLED XDR touchscreen is not supported) and the architecture decision records in [adr/](adr/)
-- `Pods/` (generated, not tracked): CocoaPods dependencies, Sparkle for updates and CocoaLumberjack for logging
+- `Pods/` (generated, not tracked): CocoaPods dependencies (Sparkle for updates)
 - [Jitouch.xcworkspace](../Jitouch.xcworkspace) and [Makefile](../Makefile): build entry points
 - [appdmg.json](../appdmg.json): DMG layout for `make dist`
 - [.github/workflows/](../.github/workflows/): CI build
@@ -27,6 +27,7 @@ Jitouch used to ship as a System Preferences pane with a separate helper app. It
 - [TrackpadTab.m](../Application/TrackpadTab.m), [MagicMouseTab.m](../Application/MagicMouseTab.m), [RecognitionTab.m](../Application/RecognitionTab.m): the per-device settings tabs: gesture lists, per-app command tables and options.
 - [GesturePreviewView.m](../Application/GesturePreviewView.m): animated illustrations of each gesture in the settings window.
 - [Settings.m](../Application/Settings.m): reads and writes the settings in `~/Library/Preferences/<bundle ID>.plist` via `CFPreferences`, and creates the defaults on first launch.
+- [JTLog.h](../Application/JTLog.h): logging via the unified log (`os_log`). Subsystem is the bundle identifier (`app.jitouch.Jitouch`, Debug `app.jitouch.Jitouch.debug`), with categories `gesture`, `device`, `touch` (per-frame, Debug builds only), `eventtap`, `lifecycle` and `settings`. Read with `/usr/bin/log show --info --debug --predicate 'subsystem BEGINSWITH "app.jitouch"'`.
 - [KeyUtility.m](../Application/KeyUtility.m): key code handling and synthesized keystrokes for custom shortcuts.
 - [CursorWindow.m](../Application/CursorWindow.m), [GestureWindow.m](../Application/GestureWindow.m): on-screen overlays, the move/resize cursor and the drawn character path.
 - [AutoSetDelegate.m](../Application/AutoSetDelegate.m): the character recognition options sheet, including automatic calibration of the index-to-ring-finger distance by reading the trackpad directly.

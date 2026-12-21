@@ -5,11 +5,5 @@
 #ifdef __OBJC__
     #import <Cocoa/Cocoa.h>
 
-    #import <CocoaLumberjack/CocoaLumberjack.h>
-#ifdef DEBUG
-    static DDLogLevel ddLogLevel = DDLogLevelVerbose;
-#else
-    static DDLogLevel ddLogLevel = DDLogLevelWarning;
-#endif
-    
+    #import "JTLog.h"
 #endif

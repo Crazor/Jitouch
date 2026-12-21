@@ -33,7 +33,7 @@ static NSString * const kLaunchAtLoginOffered = @"LaunchAtLoginOffered";
     BOOL ok = enabled ? [service registerAndReturnError:&error]
                       : [service unregisterAndReturnError:&error];
     if (!ok)
-        DDLogWarn(@"Could not %@ launch at login: %@", enabled ? @"enable" : @"disable", error);
+        os_log_error(JTLogLifecycle(), "Could not %{public}s launch at login: %{public}@", enabled ? "enable" : "disable", error);
     if (enabled && service.status == SMAppServiceStatusRequiresApproval)
         [SMAppService openSystemSettingsLoginItems];
 }
@@ -47,7 +47,7 @@ static NSString * const kLaunchAtLoginOffered = @"LaunchAtLoginOffered";
     // A main app that was never registered reports NotFound, not NotRegistered.
     SMAppServiceStatus status = SMAppService.mainAppService.status;
     if (status == SMAppServiceStatusNotRegistered || status == SMAppServiceStatusNotFound) {
-        DDLogInfo(@"First launch: enabling launch at login.");
+        os_log_info(JTLogLifecycle(), "First launch: enabling launch at login.");
         [self setEnabled:YES];
     }
 #endif

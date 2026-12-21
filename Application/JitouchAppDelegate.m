@@ -147,7 +147,7 @@ CursorWindow *cursorWindow;
 - (void)checkAXAPIwithPrompt:(BOOL) prompt andReset:(BOOL) reset {
     if (!AXIsProcessTrustedWithOptions((CFDictionaryRef)@{(__bridge id)kAXTrustedCheckOptionPrompt: @(prompt)})) {
         if (reset) {
-            DDLogInfo(@"Resetting TCC permissions...");
+            os_log_info(JTLogLifecycle(), "Resetting TCC permissions...");
             NSArray *identifiers = @[
                 @"com.jitouch.Jitouch",
                 [NSBundle mainBundle].bundleIdentifier
@@ -195,7 +195,7 @@ CursorWindow *cursorWindow;
 }
 
 - (void)wokeUp:(NSNotification *)aNotification {
-    DDLogInfo(@"Woke up.");
+    os_log_info(JTLogLifecycle(), "Woke up.");
     [self reload];
 }
 

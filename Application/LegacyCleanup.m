@@ -58,12 +58,12 @@ static void Bootout(NSString *label) {
     task.standardError = [NSFileHandle fileHandleWithNullDevice];
     NSError *error = nil;
     if (![task launchAndReturnError:&error]) {
-        DDLogWarn(@"Could not run launchctl bootout %@: %@", label, error);
+        os_log_error(JTLogLifecycle(), "Could not run launchctl bootout %{public}@: %{public}@", label, error);
         return;
     }
     [task waitUntilExit];
     if (task.terminationStatus == 0)
-        DDLogInfo(@"Unloaded legacy LaunchAgent job %@", label);
+        os_log_info(JTLogLifecycle(), "Unloaded legacy LaunchAgent job %{public}@", label);
 }
 
 @implementation LegacyCleanup
@@ -87,9 +87,9 @@ static void Bootout(NSString *label) {
             [labels addObject:label];
         NSError *error = nil;
         if ([fm removeItemAtPath:path error:&error])
-            DDLogInfo(@"Removed legacy LaunchAgent %@", path);
+            os_log_info(JTLogLifecycle(), "Removed legacy LaunchAgent %{public}@", path);
         else
-            DDLogWarn(@"Could not remove legacy LaunchAgent %@: %@", path, error);
+            os_log_error(JTLogLifecycle(), "Could not remove legacy LaunchAgent %{public}@: %{public}@", path, error);
     }
     NSString *ownLabel = OwnJobLabel();
     for (NSString *label in labels) {
@@ -114,7 +114,7 @@ static void Bootout(NSString *label) {
         NSURL *url = CFBridgingRelease(LSSharedFileListItemCopyResolvedURL(itemRef, 0, NULL));
         if ([url.path containsString:@"/Jitouch.prefPane/"]) {
             LSSharedFileListItemRemove(list, itemRef);
-            DDLogInfo(@"Removed legacy login item %@", url.path);
+            os_log_info(JTLogLifecycle(), "Removed legacy login item %{public}@", url.path);
         }
     }
     CFRelease(list);
@@ -125,7 +125,7 @@ static void Bootout(NSString *label) {
 // Unloading their agents has already stopped the launchd-run ones.
 + (void)quitLegacyApps {
     for (NSRunningApplication *app in [NSRunningApplication runningApplicationsWithBundleIdentifier:kLegacyBundleID]) {
-        DDLogInfo(@"Quitting legacy Jitouch at %@", app.bundleURL.path);
+        os_log_info(JTLogLifecycle(), "Quitting legacy Jitouch at %{public}@", app.bundleURL.path);
         [app terminate];
     }
 }
@@ -156,11 +156,11 @@ static void Bootout(NSString *label) {
         NSURL *url = [NSURL fileURLWithPath:path];
         [NSWorkspace.sharedWorkspace recycleURLs:@[url] completionHandler:^(NSDictionary *newURLs, NSError *error) {
             if (!error) {
-                DDLogInfo(@"Moved legacy preference pane %@ to the Trash", path);
+                os_log_info(JTLogLifecycle(), "Moved legacy preference pane %{public}@ to the Trash", path);
                 return;
             }
             // /Library needs an administrator; let the user do it in Finder.
-            DDLogWarn(@"Could not move %@ to the Trash: %@", path, error);
+            os_log_error(JTLogLifecycle(), "Could not move %{public}@ to the Trash: %{public}@", path, error);
             [NSWorkspace.sharedWorkspace activateFileViewerSelectingURLs:@[url]];
         }];
     }
