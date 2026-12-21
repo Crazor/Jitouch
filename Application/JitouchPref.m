@@ -185,7 +185,10 @@ static CGEventRef CGEventCallback(CGEventTapProxy proxy, CGEventType type, CGEve
         @"~/Library/LaunchAgents/com.jitouch.Jitouch.plist",
         @"~/Library/LaunchAgents/app.jitouch.Jitouch.plist"
     ];
-    for (NSString *plistPath in plistPaths) {
+    for (NSString *tildePath in plistPaths) {
+        // NSFileManager does not expand "~"; without this the check never
+        // matches, nothing is unloaded, and KeepAlive relaunches us on Quit.
+        NSString *plistPath = [tildePath stringByStandardizingPath];
         if ([[NSFileManager defaultManager] fileExistsAtPath:plistPath])
         {
             NSArray *unloadArgs = [NSArray arrayWithObjects:@"unload",
