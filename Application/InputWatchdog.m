@@ -76,19 +76,35 @@ void InputWatchdogNoteFrame(BOOL trackpad, int touching, float x, float y) {
 
 static Gesture *gesture;
 static NSTimer *timer;
-static BOOL trusted;
+static InputWatchdogAccess currentAccess;
 static BOOL tapWasHealthy = YES;
 static uint64_t lastTapRecovery, lastDeviceRecovery;
 
 @implementation InputWatchdog
 
 + (BOOL)accessibilityTrusted {
-    return trusted;
+    return currentAccess == InputWatchdogAccessFull;
+}
+
++ (InputWatchdogAccess)accessibilityAccess {
+    return currentAccess;
+}
+
++ (InputWatchdogAccess)currentAccessibilityAccess {
+    if (@available(macOS 27.3, *)) {
+        // AXIsProcessTrusted is also YES when only some apps may be controlled.
+        NSDictionary *allApps = @{(__bridge id)kAXTrustedCheckOptionTargetBundleIdentifier:
+                                      (__bridge id)kAXTrustedCheckTargetAllApplications};
+        if (AXIsProcessTrustedWithOptions((__bridge CFDictionaryRef)allApps))
+            return InputWatchdogAccessFull;
+        return AXIsProcessTrusted() ? InputWatchdogAccessPartial : InputWatchdogAccessNone;
+    }
+    return AXIsProcessTrusted() ? InputWatchdogAccessFull : InputWatchdogAccessNone;
 }
 
 + (void)startWithGesture:(Gesture *)aGesture {
     gesture = aGesture;
-    trusted = AXIsProcessTrusted();
+    currentAccess = [self currentAccessibilityAccess];
     atomic_store(&lastTapEvent, Now());
     atomic_store(&lastTouchFrame, Now());
     [timer invalidate];
@@ -110,12 +126,14 @@ static void ResetTapCrossCheck(void) {
 }
 
 + (void)checkAccessibility {
-    BOOL nowTrusted = AXIsProcessTrusted();
-    if (nowTrusted == trusted)
+    InputWatchdogAccess nowAccess = [self currentAccessibilityAccess];
+    if (nowAccess == currentAccess)
         return;
-    trusted = nowTrusted;
-    os_log(LogLifecycle(), "Accessibility permission %{public}s.", trusted ? "granted" : "revoked");
-    if (trusted) {
+    BOOL wasTrusted = self.accessibilityTrusted;
+    currentAccess = nowAccess;
+    static const char *names[] = {"none", "only some apps", "all apps"};
+    os_log(LogLifecycle(), "Accessibility permission changed: %{public}s.", names[currentAccess]);
+    if (self.accessibilityTrusted && !wasTrusted) {
         // A tap made without the permission never sees events.
         [gesture recreateEventTap];
         ResetTapCrossCheck();
@@ -125,7 +143,7 @@ static void ResetTapCrossCheck(void) {
 
 // Disabled or missing taps. Without the permission there is nothing to fix.
 + (void)checkEventTap {
-    if (!trusted || [gesture eventTapIsEnabled]) {
+    if (!self.accessibilityTrusted || [gesture eventTapIsEnabled]) {
         tapWasHealthy = YES;
         return;
     }
@@ -141,7 +159,7 @@ static void ResetTapCrossCheck(void) {
 + (void)crossCheck {
     uint64_t now = Now();
 
-    if (trusted &&
+    if (self.accessibilityTrusted &&
         atomic_load(&movingFramesSinceTapEvent) >= kMovingFramesNeeded &&
         now - atomic_load(&lastTapEvent) > kQuietLimit &&
         now - lastTapRecovery > kCooldown) {

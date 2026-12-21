@@ -26,6 +26,7 @@
 		B7C8D9E0F1A2B3C4D5E6F701 /* LoginItem.m in Sources */ = {isa = PBXBuildFile; fileRef = B7C8D9E0F1A2B3C4D5E6F702 /* LoginItem.m */; };
 		B7C8D9E0F1A2B3C4D5E6F711 /* LegacyCleanup.m in Sources */ = {isa = PBXBuildFile; fileRef = B7C8D9E0F1A2B3C4D5E6F712 /* LegacyCleanup.m */; };
 		B7C8D9E0F1A2B3C4D5E6F721 /* InputWatchdog.m in Sources */ = {isa = PBXBuildFile; fileRef = B7C8D9E0F1A2B3C4D5E6F722 /* InputWatchdog.m */; };
+		A1B2C3D4E5F6A7B8C9D0E101 /* AccessibilitySetup.m in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6A7B8C9D0E102 /* AccessibilitySetup.m */; };
 		F36657AF2781C854008ABF6B /* CommandTableView.m in Sources */ = {isa = PBXBuildFile; fileRef = F36657972781C854008ABF6B /* CommandTableView.m */; };
 		F36657B02781C854008ABF6B /* GestureView.m in Sources */ = {isa = PBXBuildFile; fileRef = F36657982781C854008ABF6B /* GestureView.m */; };
 		F36657B12781C854008ABF6B /* ImageAndTextCell.m in Sources */ = {isa = PBXBuildFile; fileRef = F36657992781C854008ABF6B /* ImageAndTextCell.m */; };
@@ -95,6 +96,8 @@
 		B7C8D9E0F1A2B3C4D5E6F702 /* LoginItem.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = LoginItem.m; path = Application/LoginItem.m; sourceTree = "<group>"; };
 		B7C8D9E0F1A2B3C4D5E6F722 /* InputWatchdog.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = InputWatchdog.m; path = Application/InputWatchdog.m; sourceTree = "<group>"; };
 		B7C8D9E0F1A2B3C4D5E6F723 /* InputWatchdog.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = InputWatchdog.h; path = Application/InputWatchdog.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F6A7B8C9D0E102 /* AccessibilitySetup.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = AccessibilitySetup.m; path = Application/AccessibilitySetup.m; sourceTree = "<group>"; };
+		A1B2C3D4E5F6A7B8C9D0E103 /* AccessibilitySetup.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = AccessibilitySetup.h; path = Application/AccessibilitySetup.h; sourceTree = "<group>"; };
 		B7C8D9E0F1A2B3C4D5E6F712 /* LegacyCleanup.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = LegacyCleanup.m; path = Application/LegacyCleanup.m; sourceTree = "<group>"; };
 		B7C8D9E0F1A2B3C4D5E6F713 /* LegacyCleanup.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = LegacyCleanup.h; path = Application/LegacyCleanup.h; sourceTree = "<group>"; };
 		B7C8D9E0F1A2B3C4D5E6F703 /* LoginItem.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = LoginItem.h; path = Application/LoginItem.h; sourceTree = "<group>"; };
@@ -213,6 +216,8 @@
 				B7C8D9E0F1A2B3C4D5E6F712 /* LegacyCleanup.m */,
 				B7C8D9E0F1A2B3C4D5E6F723 /* InputWatchdog.h */,
 				B7C8D9E0F1A2B3C4D5E6F722 /* InputWatchdog.m */,
+				A1B2C3D4E5F6A7B8C9D0E103 /* AccessibilitySetup.h */,
+				A1B2C3D4E5F6A7B8C9D0E102 /* AccessibilitySetup.m */,
 				F366577D2781C847008ABF6B /* GesturePreviewView.h */,
 				F366579A2781C854008ABF6B /* GesturePreviewView.m */,
 				F36657872781C847008ABF6B /* GestureTableView.h */,
@@ -407,6 +412,7 @@
 				B7C8D9E0F1A2B3C4D5E6F701 /* LoginItem.m in Sources */,
 				B7C8D9E0F1A2B3C4D5E6F711 /* LegacyCleanup.m in Sources */,
 				B7C8D9E0F1A2B3C4D5E6F721 /* InputWatchdog.m in Sources */,
+				A1B2C3D4E5F6A7B8C9D0E101 /* AccessibilitySetup.m in Sources */,
 				F36657B72781C854008ABF6B /* ApplicationButton.m in Sources */,
 				F36657B12781C854008ABF6B /* ImageAndTextCell.m in Sources */,
 				F36657B02781C854008ABF6B /* GestureView.m in Sources */,

@@ -22,9 +22,17 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-/// Posted on the main thread when the Accessibility permission is granted or
-/// revoked while Jitouch runs.
+/// Posted on the main thread when the Accessibility permission changes
+/// (see InputWatchdogAccess) while Jitouch runs.
 extern NSNotificationName const InputWatchdogAccessibilityDidChangeNotification;
+
+typedef NS_ENUM(NSInteger, InputWatchdogAccess) {
+    InputWatchdogAccessNone,
+    /// macOS 27.3 and later: allowed to control only some apps ("Choose
+    /// Apps"). The event tap needs every app, so this is not enough.
+    InputWatchdogAccessPartial,
+    InputWatchdogAccessFull,
+};
 
 /// Keeps Jitouch's two input paths alive without restarting the process:
 /// the Quartz event tap (clicks, scrolls, mouse moves) and the
@@ -43,7 +51,12 @@ extern NSNotificationName const InputWatchdogAccessibilityDidChangeNotification;
 /// Idle time trips nothing: both checks need activity on the other path.
 @interface InputWatchdog : NSObject
 
+/// YES only for InputWatchdogAccessFull.
 @property (class, nonatomic, readonly) BOOL accessibilityTrusted;
+@property (class, nonatomic, readonly) InputWatchdogAccess accessibilityAccess;
+
+/// Asks macOS directly; the properties above are as of the last check.
++ (InputWatchdogAccess)currentAccessibilityAccess;
 
 + (void)startWithGesture:(Gesture *)gesture;
 

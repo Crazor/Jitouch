@@ -26,6 +26,7 @@
 #import "TrackpadTab.h"
 #import "MagicMouseTab.h"
 #import "RecognitionTab.h"
+#import "AccessibilitySetup.h"
 #import <Carbon/Carbon.h>
 
 @implementation JitouchPref
@@ -198,8 +199,7 @@ static CGEventRef CGEventCallback(CGEventTapProxy proxy, CGEventType type, CGEve
 }
 
 - (void)windowWillClose:(NSNotification *)notification {
-    // Hide the Dock icon
-    [NSApp setActivationPolicy: NSApplicationActivationPolicyAccessory];
+    JTHideDockIconUnlessWindowsRemain(notification.object);
 }
 
 @end

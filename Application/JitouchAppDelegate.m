@@ -28,6 +28,7 @@
 #import "LoginItem.h"
 #import "LegacyCleanup.h"
 #import "InputWatchdog.h"
+#import "AccessibilitySetup.h"
 #import <Carbon/Carbon.h>
 #import <CoreFoundation/CFPreferences.h>
 
@@ -91,23 +92,18 @@ CursorWindow *cursorWindow;
     }
 }
 
-- (void)openAccessibilitySettings:(id)sender {
-    // Asking with the prompt option is what adds Jitouch to the
-    // Accessibility list; the settings pane alone shows only apps that
-    // already asked.
-    AXIsProcessTrustedWithOptions((CFDictionaryRef)@{(__bridge id)kAXTrustedCheckOptionPrompt: @YES});
-    [NSWorkspace.sharedWorkspace openURL:[NSURL URLWithString:
-        @"x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"]];
+- (void)showAccessibilitySetup:(id)sender {
+    [AccessibilitySetup show];
 }
 
-// Shows "Allow Accessibility Access…" at the top of the menu while Jitouch
+// Shows "Set Up Permission…" at the top of the menu while Jitouch
 // lacks the permission, and removes it once granted.
 - (void)updatePermissionItem {
     BOOL missing = !InputWatchdog.accessibilityTrusted;
     NSMenuItem *item = [theMenu itemWithTag:kPermissionItemTag];
     if (missing && !item) {
-        item = [[NSMenuItem alloc] initWithTitle:@"Allow Accessibility Access…"
-                                          action:@selector(openAccessibilitySettings:) keyEquivalent:@""];
+        item = [[NSMenuItem alloc] initWithTitle:@"Set Up Permission…"
+                                          action:@selector(showAccessibilitySetup:) keyEquivalent:@""];
         item.tag = kPermissionItemTag;
         NSMenuItem *separator = [NSMenuItem separatorItem];
         separator.tag = kPermissionSeparatorTag;
@@ -184,29 +180,6 @@ CursorWindow *cursorWindow;
 #pragma mark - Initialization
 
 
-- (void)checkAXAPIwithPrompt:(BOOL) prompt andReset:(BOOL) reset {
-    if (!AXIsProcessTrustedWithOptions((CFDictionaryRef)@{(__bridge id)kAXTrustedCheckOptionPrompt: @(prompt)})) {
-        if (reset) {
-            os_log_info(LogLifecycle(), "Resetting TCC permissions...");
-            NSArray *identifiers = @[
-                @"com.jitouch.Jitouch",
-                [NSBundle mainBundle].bundleIdentifier
-            ];
-            for (NSString *identifier in identifiers) {
-                NSArray *resetArgs = [NSArray arrayWithObjects:
-                                          @"reset",
-                                          @"All",
-                                          identifier,
-                                          nil
-                                     ];
-                NSTask *resetTask = [NSTask launchedTaskWithLaunchPath:@"/usr/bin/tccutil" arguments:resetArgs];
-                [resetTask waitUntilExit];
-            }
-            [self checkAXAPIwithPrompt:YES andReset:NO];
-        }
-    }
-}
-
 - (void)applicationDidFinishLaunching:(NSNotification *)aNotification {
     [LegacyCleanup run];
     [LoginItem enableOnFirstLaunch];
@@ -222,14 +195,13 @@ CursorWindow *cursorWindow;
 
     cursorWindow = [[CursorWindow alloc] init];
 
-
-    [self checkAXAPIwithPrompt:NO andReset:YES];
-    
     gesture = [[Gesture alloc] init];
     [InputWatchdog startWithGesture:gesture];
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(accessibilityChanged:)
                                                  name:InputWatchdogAccessibilityDidChangeNotification object:nil];
     [self refreshMenu];
+    if (!InputWatchdog.accessibilityTrusted)
+        [AccessibilitySetup show];
 
     //[self showIcon];
 
