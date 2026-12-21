@@ -20,8 +20,7 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-/// Launch at login through SMAppService.mainApp, and removal of the
-/// LaunchAgents that earlier Jitouch versions installed.
+/// Launch at login through SMAppService.mainApp.
 @interface LoginItem : NSObject
 
 @property (class, nonatomic, readonly) BOOL enabled;
@@ -34,14 +33,6 @@ NS_ASSUME_NONNULL_BEGIN
 /// the LaunchAgent it replaces. Later choices of the user are left alone.
 /// Does nothing in Debug builds.
 + (void)enableOnFirstLaunch;
-
-/// Unloads and deletes the LaunchAgents of earlier versions. The job this
-/// process itself runs in (if any) stays loaded until Quit, see below.
-+ (void)removeLegacyLaunchAgents;
-
-/// If a legacy LaunchAgent started this process, unloads that job, so its
-/// KeepAlive does not relaunch Jitouch. launchd terminates this process.
-+ (void)unloadOwnLegacyJob;
 
 @end
 

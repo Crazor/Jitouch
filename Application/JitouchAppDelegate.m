@@ -26,6 +26,7 @@
 #import "CursorWindow.h"
 #import "TouchVisualizer.h"
 #import "LoginItem.h"
+#import "LegacyCleanup.h"
 #import <Carbon/Carbon.h>
 #import <CoreFoundation/CFPreferences.h>
 
@@ -102,7 +103,7 @@ CGKeyCode keyMap[128]; // for dvorak support
 }
 
 - (void)quit:(id)sender {
-    [LoginItem unloadOwnLegacyJob];
+    [LegacyCleanup unloadOwnLegacyJob];
     [NSApp terminate: sender];
 }
 
@@ -198,7 +199,7 @@ void languageChanged(CFNotificationCenterRef center, void *observer, CFStringRef
 */
 
 - (void)applicationDidFinishLaunching:(NSNotification *)aNotification {
-    [LoginItem removeLegacyLaunchAgents];
+    [LegacyCleanup run];
     [LoginItem enableOnFirstLaunch];
 
     preferencesWindowController = [[JitouchPref alloc] init];
