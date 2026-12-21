@@ -19,7 +19,7 @@ The preview and release certificates are separate because a leaked certificate l
 ## Consequences
 
 - The release certificate must be backed up. Losing it, or switching to a different one later (including Developer ID), forces every user to grant Accessibility once more.
-- Users upgrading from the earlier ad-hoc-signed releases need a single Accessibility-only reset on first launch of a self-signed release. The `tccutil` reset on every launch goes away.
+- Users upgrading from the earlier ad-hoc-signed releases keep a stale Accessibility entry that no longer matches the signature. Jitouch never resets it on its own: the setup window detects the stale entry and offers Reset Permission (Accessibility and PostEvent, Jitouch's own bundle ID only), which runs only when the user clicks it. The `tccutil` reset on every launch is gone.
 - Gatekeeper still treats self-signed builds as coming from an unidentified developer: users approve the first install once via System Settings → Privacy & Security → Open Anyway. Sparkle updates and preview builds fetched with `gh` aren't quarantined, so they don't trigger that again.
 - Ad-hoc and self-signed signatures carry no Team ID, and the hardened runtime's library validation only loads frameworks from Apple or from the app's own Team ID. So Debug and Release both carry `com.apple.security.cs.disable-library-validation`, or the app dies in dyld before `main` trying to load the embedded CocoaPods frameworks (Sparkle). Signing those frameworks with the app's own self-signed certificate doesn't help. The hardened runtime stays on for its other protections, such as ignoring `DYLD_*` variables.
 - Fork PRs get no signed preview build, since GitHub withholds secrets from them.
