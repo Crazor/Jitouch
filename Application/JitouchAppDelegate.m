@@ -81,16 +81,36 @@ CursorWindow *cursorWindow;
     theItem = nil;
 }
 
+// The logo with a warning triangle cut into its bottom-right corner, for
+// while Jitouch lacks the permission. A template image, like the logo.
+static NSImage *WithWarningBadge(NSImage *logo) {
+    NSImageSymbolConfiguration *config =
+        [NSImageSymbolConfiguration configurationWithPointSize:7 weight:NSFontWeightBold];
+    NSImage *badge = [[NSImage imageWithSystemSymbolName:@"exclamationmark.triangle.fill"
+                                accessibilityDescription:nil] imageWithSymbolConfiguration:config];
+    NSSize size = logo.size;
+    NSImage *image = [NSImage imageWithSize:size flipped:NO drawingHandler:^BOOL(NSRect rect) {
+        [logo drawInRect:rect];
+        NSSize b = badge.size;
+        NSRect badgeRect = NSMakeRect(size.width - b.width, 0, b.width, b.height);
+        // Clear a margin around the triangle so it reads apart from the logo.
+        for (CGFloat dx = -1; dx <= 1; dx += 0.5)
+            for (CGFloat dy = -1; dy <= 1; dy += 0.5)
+                [badge drawInRect:NSOffsetRect(badgeRect, dx, dy) fromRect:NSZeroRect
+                        operation:NSCompositingOperationDestinationOut fraction:1];
+        [badge drawInRect:badgeRect];
+        return YES;
+    }];
+    image.accessibilityDescription = @"Jitouch needs permission";
+    return image;
+}
+
 - (void)updateIconImage {
-    if (enAll && InputWatchdog.accessibilityTrusted) {
-        NSImage *img = [NSImage imageNamed:@"logosmall"];
-        [img setTemplate:YES];
-        [theItem setImage:img];
-    } else {
-        NSImage *img = [NSImage imageNamed:@"logosmalloff"];
-        [img setTemplate:YES];
-        [theItem setImage:img];
-    }
+    NSImage *img = [NSImage imageNamed:enAll ? @"logosmall" : @"logosmalloff"];
+    if (!InputWatchdog.accessibilityTrusted)
+        img = WithWarningBadge(img);
+    [img setTemplate:YES];
+    [theItem setImage:img];
 }
 
 - (void)showAccessibilitySetup:(id)sender {

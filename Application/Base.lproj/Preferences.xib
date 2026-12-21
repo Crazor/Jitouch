@@ -1109,11 +1109,11 @@
                                                 <subviews>
                                                     <button verticalHuggingPriority="750" translatesAutoresizingMaskIntoConstraints="NO" id="dIP-3w-tsJ">
                                                         <rect key="frame" x="75" y="9" width="145" height="32"/>
-                                                        <buttonCell key="cell" type="push" title="Reset permissions" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="88H-6A-cdP">
+                                                        <buttonCell key="cell" type="push" title="Set Up Permission…" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="88H-6A-cdP">
                                                             <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
                                                             <font key="font" metaFont="system"/>
                                                             <connections>
-                                                                <action selector="resetTCC:" target="-2" id="ISP-rF-snX"/>
+                                                                <action selector="showAccessibilitySetup:" target="-2" id="ISP-rF-snX"/>
                                                             </connections>
                                                         </buttonCell>
                                                     </button>

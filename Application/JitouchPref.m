@@ -110,29 +110,11 @@ static CGEventRef CGEventCallback(CGEventTapProxy proxy, CGEventType type, CGEve
 }
 
 
-- (IBAction)resetTCC:(id)sender {
-    NSAlert *alert = [[NSAlert alloc] init];
-    [alert addButtonWithTitle:@"OK"];
-    [alert addButtonWithTitle:@"Cancel"];
-    [alert setMessageText:@"Reset accessibility permissions?"];
-    [alert setInformativeText:@"Do you want to reset Jitouch's Accessibility API permissions? The app will quit."];
-    [alert setAlertStyle:NSAlertStyleWarning];
-    [alert beginSheetModalForWindow:[NSApp mainWindow] completionHandler:^(NSModalResponse returnCode) {
-        if (returnCode == NSAlertFirstButtonReturn) {
-            NSArray *resetArgs = [NSArray arrayWithObjects:
-                                      @"reset",
-                                      @"All",
-                                      [NSBundle mainBundle].bundleIdentifier,
-                                      nil
-                                 ];
-            NSTask *resetTask = [NSTask launchedTaskWithLaunchPath:@"/usr/bin/tccutil" arguments:resetArgs];
-            [resetTask waitUntilExit];
-            [NSApp terminate: sender];
-        }
-    }];
-    
-    
-} 
+// Opens the setup window. It removes a stale entry only on the user's
+// click there, and walks through allowing Jitouch again.
+- (IBAction)showAccessibilitySetup:(id)sender {
+    [AccessibilitySetup show];
+}
 
 - (void)awakeFromNib {
     [Settings loadSettings:self];
