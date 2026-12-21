@@ -16,6 +16,7 @@ release:
 
 dist: release
 	@rm -f $(DMG)
+	@Tools/make-volume-icon.sh DerivedData/VolumeIcon.icns
 	@npm exec -y appdmg appdmg.json $(DMG)
 
 deps:

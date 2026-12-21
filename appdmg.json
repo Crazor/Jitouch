@@ -1,6 +1,6 @@
 {
   "title": "Jitouch",
-  "icon": "Application/JitouchIcon.icns",
+  "icon": "DerivedData/VolumeIcon.icns",
   "icon-size": 128,
   "window": {
 	  "position": { "x": 512, "y": 512 },

@@ -41,8 +41,8 @@
 		F36657BC2781C854008ABF6B /* JitouchAppDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = F36657A42781C854008ABF6B /* JitouchAppDelegate.m */; };
 		F36657BF2783591F008ABF6B /* Preferences.xib in Resources */ = {isa = PBXBuildFile; fileRef = F36657BD2783591F008ABF6B /* Preferences.xib */; };
 		F37F27432641BDE4000A9093 /* Media.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F37F27422641BDE4000A9093 /* Media.xcassets */; };
+		A1C0DE0000000000000000A2 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000000A1 /* AppIcon.icon */; };
 		F37F27702641BE16000A9093 /* MainMenu.xib in Resources */ = {isa = PBXBuildFile; fileRef = F37F276A2641BE16000A9093 /* MainMenu.xib */; };
-		F37F27712641BE16000A9093 /* JitouchIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = F37F276C2641BE16000A9093 /* JitouchIcon.icns */; };
 		F37F277A2641BE25000A9093 /* ScriptingBridge.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F37F27792641BE25000A9093 /* ScriptingBridge.framework */; };
 /* End PBXBuildFile section */
 
@@ -111,10 +111,10 @@
 		F36657A42781C854008ABF6B /* JitouchAppDelegate.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = JitouchAppDelegate.m; path = Application/JitouchAppDelegate.m; sourceTree = "<group>"; };
 		F36657BE2783591F008ABF6B /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = Base; path = Application/Base.lproj/Preferences.xib; sourceTree = "<group>"; };
 		F37F272A2641BD8D000A9093 /* Jitouch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Jitouch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1C0DE0000000000000000A1 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; name = AppIcon.icon; path = Application/AppIcon.icon; sourceTree = "<group>"; };
 		F37F27422641BDE4000A9093 /* Media.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Media.xcassets; path = Application/Media.xcassets; sourceTree = "<group>"; };
 		F37F27672641BE16000A9093 /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = Info.plist; path = Application/Info.plist; sourceTree = "<group>"; };
 		F37F276B2641BE16000A9093 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = Base; path = Application/Base.lproj/MainMenu.xib; sourceTree = "<group>"; };
-		F37F276C2641BE16000A9093 /* JitouchIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; name = JitouchIcon.icns; path = Application/JitouchIcon.icns; sourceTree = "<group>"; };
 		F37F27792641BE25000A9093 /* ScriptingBridge.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ScriptingBridge.framework; path = System/Library/Frameworks/ScriptingBridge.framework; sourceTree = SDKROOT; };
 		F3C5C6332963540000BC987C /* Jitouch_Prefix.pch */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = Jitouch_Prefix.pch; path = Application/Jitouch_Prefix.pch; sourceTree = "<group>"; };
 		F3DF7892264D3FB80080F27D /* JitouchRelease.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; name = JitouchRelease.entitlements; path = Application/JitouchRelease.entitlements; sourceTree = "<group>"; };
@@ -250,9 +250,9 @@
 			isa = PBXGroup;
 			children = (
 				F37F27672641BE16000A9093 /* Info.plist */,
-				F37F276C2641BE16000A9093 /* JitouchIcon.icns */,
 				F37F276A2641BE16000A9093 /* MainMenu.xib */,
 				F36657BD2783591F008ABF6B /* Preferences.xib */,
+				A1C0DE0000000000000000A1 /* AppIcon.icon */,
 				F37F27422641BDE4000A9093 /* Media.xcassets */,
 			);
 			name = Resources;
@@ -328,7 +328,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				F37F27712641BE16000A9093 /* JitouchIcon.icns in Resources */,
+				A1C0DE0000000000000000A2 /* AppIcon.icon in Resources */,
 				F37F27432641BDE4000A9093 /* Media.xcassets in Resources */,
 				F37F27702641BE16000A9093 /* MainMenu.xib in Resources */,
 				F36657BF2783591F008ABF6B /* Preferences.xib in Resources */,
