@@ -712,7 +712,7 @@ static void dispatchCommand(NSString *gesture, int device) {
         doCommand(gesture, device);
         NSTimeInterval timeInterval = -[start timeIntervalSinceNow];
         if (device >= 0 && device < sizeof(deviceTypeName) / sizeof(deviceTypeName[0])) {
-            os_log_debug(JTLogGesture(), "Gesture \"%{public}@\" for %{public}@ took %f s", gesture, deviceTypeName[device], timeInterval);
+            os_log_debug(LogGesture(), "Gesture \"%{public}@\" for %{public}@ took %f s", gesture, deviceTypeName[device], timeInterval);
         }
     });
 }
@@ -756,7 +756,7 @@ static void doCommand(NSString *gesture, int device) {
             //action
             NSString *command = [commandDict objectForKey:@"Command"];
 
-            os_log_debug(JTLogGesture(), "Command \"%{public}@\" for application \"%{public}@\"", command, application);
+            os_log_debug(LogGesture(), "Command \"%{public}@\" for application \"%{public}@\"", command, application);
 
             if ([command isEqualToString:@"-"]) {
                 
@@ -1029,7 +1029,7 @@ static void doCommand(NSString *gesture, int device) {
                 tmpRef = activateWindowAtPosition(x, y);
             
             NSUInteger modifierFlags = [[commandDict objectForKey:@"ModifierFlags"] unsignedIntegerValue];
-            os_log_debug(JTLogGesture(), "Key \"%{public}@%{public}@%{public}@%{public}@%{public}@\" for application \"%{public}@\"",
+            os_log_debug(LogGesture(), "Key \"%{public}@%{public}@%{public}@%{public}@%{public}@\" for application \"%{public}@\"",
                        (modifierFlags & kCGEventFlagMaskShift)? @"⇧" : @"",
                        (modifierFlags & kCGEventFlagMaskControl)? @"⌃" : @"",
                        (modifierFlags & kCGEventFlagMaskAlternate)? @"⌥ " : @"",
@@ -2082,7 +2082,7 @@ static void gestureTrackpadAutoScroll(const Finger *data, int nFingers, double t
 
 
 static int trackpadCallback(MTDeviceRef device, Finger *data, int nFingers, double timestamp, int frame) {
-    JTLogTouchDebug("TrackpadCallback %p", device);
+    LogTouchDebug("TrackpadCallback %p", device);
 #ifdef DEBUG
     visualizeFrame(device, data, nFingers, timestamp, frame);
 #endif
@@ -2131,7 +2131,7 @@ static int trackpadCallback(MTDeviceRef device, Finger *data, int nFingers, doub
                    data[i].state == MTTouchStateTouching ||
                    data[i].state == MTTouchStateBreakTouch
                 )) {
-                    JTLogTouchDebug("Filtered %d %d %f %f", data[i].identifier, data[i].state, data[i].px, data[i].py);
+                    LogTouchDebug("Filtered %d %d %f %f", data[i].identifier, data[i].state, data[i].px, data[i].py);
                     data[i--] = data[--nFingers];
                 }
         }
@@ -2162,7 +2162,7 @@ static int trackpadCallback(MTDeviceRef device, Finger *data, int nFingers, doub
             }
         }
         if (tl == 1 && nFingers > 1 && fabs(mX - data[tli].px) >= 0.25) {
-            JTLogTouchDebug("Filtered %d %d %f %f", data[tli].identifier, data[tli].state, data[tli].px, data[tli].py);
+            LogTouchDebug("Filtered %d %d %f %f", data[tli].identifier, data[tli].state, data[tli].px, data[tli].py);
             data[tli] = data[--nFingers];
         }
         
@@ -2170,7 +2170,7 @@ static int trackpadCallback(MTDeviceRef device, Finger *data, int nFingers, doub
             int tmp = 1;
             for (int i = 0; i < nFingers; i++) {
                 if (data[i].identifier == thumbId) {
-                    JTLogTouchDebug("Filtered thumb %d %d %f %f", data[i].identifier, data[i].state, data[i].px, data[i].py);
+                    LogTouchDebug("Filtered thumb %d %d %f %f", data[i].identifier, data[i].state, data[i].px, data[i].py);
                     data[i] = data[--nFingers];
                     tmp = 0;
                     break;
@@ -2189,14 +2189,14 @@ static int trackpadCallback(MTDeviceRef device, Finger *data, int nFingers, doub
             }
             if (cl == 1 && nFingers > 1 && mY-data[cli].py >= 0.4) {
                 thumbId = data[cli].identifier;
-                JTLogTouchDebug("Filtered %d %d %f %f", data[cli].identifier, data[cli].state, data[cli].px, data[cli].py);
+                LogTouchDebug("Filtered %d %d %f %f", data[cli].identifier, data[cli].state, data[cli].px, data[cli].py);
                 data[cli] = data[--nFingers];
             }
         }
 
 #ifdef DEBUG
         for (int i = 0; i < nFingers; i++) {
-            JTLogTouchDebug("MTTouch %d %d %f %f", data[i].identifier, data[i].state, data[i].px, data[i].py);
+            LogTouchDebug("MTTouch %d %d %f %f", data[i].identifier, data[i].state, data[i].px, data[i].py);
         }
 #endif
 
@@ -2944,7 +2944,7 @@ static void detachDevice(MTDeviceRef device, int familyID) {
     NSMutableDictionary* dict = [theTimer userInfo];
     int attemptMT = [dict[@"Attempt"] intValue];
     uint64_t newDeviceMultitouchID = [dict[@"Multitouch ID"] unsignedIntegerValue];
-    os_log_debug(JTLogDevice(), "Adding device: %"PRIu64", try %d", newDeviceMultitouchID, attemptMT);
+    os_log_debug(LogDevice(), "Adding device: %"PRIu64", try %d", newDeviceMultitouchID, attemptMT);
 
     CFMutableArrayRef tempDeviceList = MTDeviceCreateList();
 
@@ -2966,9 +2966,9 @@ static void detachDevice(MTDeviceRef device, int familyID) {
             MTDeviceGetDeviceID(device, &deviceID);
             if (deviceID == newDeviceMultitouchID) {
                 if (MTDeviceIsRunning(device)) {
-                    os_log_debug(JTLogDevice(), "Stop device %li %"PRIu64" family %d (%{public}s)", (long)i, deviceID, familyID, (MTDeviceIsRunning(device)) ? "running" : "not running");
+                    os_log_debug(LogDevice(), "Stop device %li %"PRIu64" family %d (%{public}s)", (long)i, deviceID, familyID, (MTDeviceIsRunning(device)) ? "running" : "not running");
                     detachDevice(device, familyID);
-                    os_log_debug(JTLogDevice(), "Device %li %"PRIu64" family %d is %{public}s", (long)i, deviceID, familyID, (MTDeviceIsRunning(device)) ? "running" : "not running");
+                    os_log_debug(LogDevice(), "Device %li %"PRIu64" family %d is %{public}s", (long)i, deviceID, familyID, (MTDeviceIsRunning(device)) ? "running" : "not running");
                 }
                 oldIndex = i;
                 break;
@@ -2978,9 +2978,9 @@ static void detachDevice(MTDeviceRef device, int familyID) {
             CFArrayRemoveValueAtIndex(deviceList, oldIndex);
         }
 
-        os_log_debug(JTLogDevice(), "Start device %li %"PRIu64", family %d (%{public}s)", (long)i, deviceID, familyID, (MTDeviceIsRunning(device)) ? "running" : "not running");
+        os_log_debug(LogDevice(), "Start device %li %"PRIu64", family %d (%{public}s)", (long)i, deviceID, familyID, (MTDeviceIsRunning(device)) ? "running" : "not running");
         bool attached = attachDevice(device, familyID, deviceID);
-        os_log_debug(JTLogDevice(), "Device %li %"PRIu64" family %d is %{public}s", (long)i, deviceID, familyID, (MTDeviceIsRunning(device)) ? "running" : "not running");
+        os_log_debug(LogDevice(), "Device %li %"PRIu64" family %d is %{public}s", (long)i, deviceID, familyID, (MTDeviceIsRunning(device)) ? "running" : "not running");
 
         if (attached) {
             found = YES;
@@ -3064,9 +3064,9 @@ static void multitouchDeviceRemoved(void* refCon, io_iterator_t iterator) {
         IOObjectRelease(removedDevice);
 
         trigger = 0;
-        os_log_debug(JTLogDevice(), "Device removed: %"PRIu64" family %d", (uint64_t)deviceID, familyID);
+        os_log_debug(LogDevice(), "Device removed: %"PRIu64" family %d", (uint64_t)deviceID, familyID);
         if (familyIsMagicMouse(familyID)) {
-            os_log_debug(JTLogDevice(), "Turning off magic mouse");
+            os_log_debug(LogDevice(), "Turning off magic mouse");
             turnOffMagicMouse();
         }
     }
@@ -3081,13 +3081,13 @@ static CGEventRef CGEventCallback(CGEventTapProxy proxy, CGEventType type, CGEve
         double timeInterval = fabs([lastTwoFingerDate timeIntervalSinceNow]);
         bool suppress = trackpadHasTwoFingers || timeInterval < 0.05;
         if (suppress) {
-            os_log_debug(JTLogEventTap(), "Suppressed MouseDown with %d fingers d=%f t=%f", trackpadNFingers, twoFingersDistance, timeInterval);
+            os_log_debug(LogEventTap(), "Suppressed MouseDown with %d fingers d=%f t=%f", trackpadNFingers, twoFingersDistance, timeInterval);
             return NULL;
         } else {
-            os_log_debug(JTLogEventTap(), "Did not suppress MouseDown with %d fingers d=%f t=%f", trackpadNFingers, twoFingersDistance, timeInterval);
+            os_log_debug(LogEventTap(), "Did not suppress MouseDown with %d fingers d=%f t=%f", trackpadNFingers, twoFingersDistance, timeInterval);
         }
     } else {
-        os_log_debug(JTLogEventTap(), "Did not suppress MouseUp with %d fingers d=%f", trackpadNFingers, twoFingersDistance);
+        os_log_debug(LogEventTap(), "Did not suppress MouseUp with %d fingers d=%f", trackpadNFingers, twoFingersDistance);
     }
     
     if (type == kCGEventLeftMouseDown || type == kCGEventRightMouseDown) {
@@ -3143,7 +3143,7 @@ static CGEventRef CGEventCallback(CGEventTapProxy proxy, CGEventType type, CGEve
                 return NULL;
             }
             if (command != nil) {
-                os_log_debug(JTLogGesture(), "Gesture \"%{public}@\" -> \"%{public}@\" for %{public}@", gesture, command, deviceTypeName[device]);
+                os_log_debug(LogGesture(), "Gesture \"%{public}@\" -> \"%{public}@\" for %{public}@", gesture, command, deviceTypeName[device]);
             }
         }
         
@@ -3158,23 +3158,23 @@ static CGEventRef CGEventCallback(CGEventTapProxy proxy, CGEventType type, CGEve
             CGEventSetIntegerValueField(event, kCGMouseEventButtonNumber, 2);
             CGEventSetType(event, kCGEventOtherMouseUp);
             simulating = 0;
-            os_log_debug(JTLogEventTap(), "Simulated MiddleMouseUp");
+            os_log_debug(LogEventTap(), "Simulated MiddleMouseUp");
         } else if (simulating == LEFTBUTTONDOWN) {
             CGEventSetIntegerValueField(event, kCGMouseEventButtonNumber, 0);
             CGEventSetType(event, kCGEventLeftMouseUp);
             simulating = 0;
-            os_log_debug(JTLogEventTap(), "Simulated LeftMouseUp");
+            os_log_debug(LogEventTap(), "Simulated LeftMouseUp");
         } else if (simulating == RIGHTBUTTONDOWN) {
             CGEventSetIntegerValueField(event, kCGMouseEventButtonNumber, 1);
             CGEventSetType(event, kCGEventRightMouseUp);
             simulating = 0;
-            os_log_debug(JTLogEventTap(), "Simulated RightMouseUp");
+            os_log_debug(LogEventTap(), "Simulated RightMouseUp");
         } else if (simulating == COMMANDANDLEFTBUTTONDOWN) {
             CGEventSetIntegerValueField(event, kCGMouseEventButtonNumber, 0);
             CGEventSetFlags(event, kCGEventFlagMaskCommand);
             CGEventSetType(event, kCGEventLeftMouseUp);
             simulating = 0;
-            os_log_debug(JTLogEventTap(), "Simulated CommandLeftMouseUp");
+            os_log_debug(LogEventTap(), "Simulated CommandLeftMouseUp");
         } else if (simulating == IGNOREMOUSE) {
             simulating = 0;
             return NULL;
@@ -3209,12 +3209,12 @@ static CGEventRef CGEventCallback(CGEventTapProxy proxy, CGEventType type, CGEve
         dispatch_async(dispatch_get_global_queue(QOS_CLASS_DEFAULT, 0), ^{
             if (recreatingEventTap) return;
             recreatingEventTap = TRUE;
-            os_log(JTLogEventTap(), "Received kCGEventTapDisabledByTimeout; attempting to recreate CGEventTap. Allow Jitouch in System Preferences -> Privacy -> Accessibility.");
+            os_log(LogEventTap(), "Received kCGEventTapDisabledByTimeout; attempting to recreate CGEventTap. Allow Jitouch in System Preferences -> Privacy -> Accessibility.");
             CFMachPortInvalidate(eventTap);
             CFRelease(eventTap);
             eventTap = [me createEventTap];
             if (eventTap == nil) {
-                os_log_error(JTLogEventTap(), "Could not create CGEventTap. Scheduling retries.");
+                os_log_error(LogEventTap(), "Could not create CGEventTap. Scheduling retries.");
                 eventTapTries = 0;
                 [NSTimer scheduledTimerWithTimeInterval:1.0 target:me selector:@selector(createEventTapTimer:) userInfo:nil repeats:NO];
             } else {
@@ -3334,15 +3334,15 @@ int eventTapTries = 0;
     CFMachPortRef newEventTap = nil;
     newEventTap = [me createEventTap];
     if (newEventTap == nil) {
-        os_log_info(JTLogEventTap(), "Could not create CGEventTap (try %d)", eventTapTries);
+        os_log_info(LogEventTap(), "Could not create CGEventTap (try %d)", eventTapTries);
         eventTapTries++;
         if (eventTapTries < 360) {
             [NSTimer scheduledTimerWithTimeInterval:1.0 target:me selector:@selector(createEventTapTimer:) userInfo:nil repeats:NO];
         } else {
-            os_log_error(JTLogEventTap(), "Could not create CGEventTap after 5 minutes. Perhaps try removing Jitouch permissions and relaunching Jitouch.");
+            os_log_error(LogEventTap(), "Could not create CGEventTap after 5 minutes. Perhaps try removing Jitouch permissions and relaunching Jitouch.");
         }
     } else {
-        os_log_info(JTLogEventTap(), "CGEventTap created");
+        os_log_info(LogEventTap(), "CGEventTap created");
         eventTap = newEventTap;
         recreatingEventTap = FALSE;
     }
@@ -3352,7 +3352,7 @@ int eventTapTries = 0;
 CFMutableArrayRef deviceList;
 
 - (id)init {
-    os_log_debug(JTLogLifecycle(), "Initializing.");
+    os_log_debug(LogLifecycle(), "Initializing.");
     if (self = [super init]) {
         me = self;
         
@@ -3373,9 +3373,9 @@ CFMutableArrayRef deviceList;
                 MTDeviceGetFamilyID(device, &familyID);
                 uint64_t deviceID = 0;
                 MTDeviceGetDeviceID(device, &deviceID);
-                os_log_debug(JTLogDevice(), "Start device %li %"PRIu64" family %d (%{public}s)", (long)i, deviceID, familyID, (MTDeviceIsRunning(device)) ? "running" : "not running");
+                os_log_debug(LogDevice(), "Start device %li %"PRIu64" family %d (%{public}s)", (long)i, deviceID, familyID, (MTDeviceIsRunning(device)) ? "running" : "not running");
                 attachDevice(device, familyID, deviceID);
-                os_log_debug(JTLogDevice(), "Device %li %"PRIu64" family %d is %{public}s", (long)i, deviceID, familyID, (MTDeviceIsRunning(device)) ? "running" : "not running");
+                os_log_debug(LogDevice(), "Device %li %"PRIu64" family %d is %{public}s", (long)i, deviceID, familyID, (MTDeviceIsRunning(device)) ? "running" : "not running");
             }
             //CFRelease((CFMutableArrayRef)deviceList); // DO NOT release. It'll crash.
         }
@@ -3413,7 +3413,7 @@ CFMutableArrayRef deviceList;
         
         eventTap = [me createEventTap];
         if (eventTap == nil) {
-            os_log_error(JTLogEventTap(), "Could not create CGEventTap. Allow Jitouch in System Preferences -> Privacy -> Accessibility.");
+            os_log_error(LogEventTap(), "Could not create CGEventTap. Allow Jitouch in System Preferences -> Privacy -> Accessibility.");
             recreatingEventTap = TRUE;
             eventTapTries = 0;
             [NSTimer scheduledTimerWithTimeInterval:1.0 target:me selector:@selector(createEventTapTimer:) userInfo:nil repeats:NO];
@@ -3428,16 +3428,16 @@ CFMutableArrayRef deviceList;
 }
 
 - (void)reload {
-    os_log_debug(JTLogLifecycle(), "Reloading gestures.");
+    os_log_debug(LogLifecycle(), "Reloading gestures.");
     for (CFIndex i = 0; i < CFArrayGetCount(deviceList); i++) {
         MTDeviceRef device = (MTDeviceRef)CFArrayGetValueAtIndex(deviceList, i);
         int familyID;
         MTDeviceGetFamilyID(device, &familyID);
         uint64_t deviceID = 0;
         MTDeviceGetDeviceID(device, &deviceID);
-        os_log_debug(JTLogDevice(), "Stop device %li %"PRIu64" family %d (%{public}s)", (long)i, deviceID, familyID, (MTDeviceIsRunning(device)) ? "running" : "not running");
+        os_log_debug(LogDevice(), "Stop device %li %"PRIu64" family %d (%{public}s)", (long)i, deviceID, familyID, (MTDeviceIsRunning(device)) ? "running" : "not running");
         detachDevice(device, familyID);
-        os_log_debug(JTLogDevice(), "Device %li %"PRIu64" family %d is %{public}s", (long)i, deviceID, familyID, (MTDeviceIsRunning(device)) ? "running" : "not running");
+        os_log_debug(LogDevice(), "Device %li %"PRIu64" family %d is %{public}s", (long)i, deviceID, familyID, (MTDeviceIsRunning(device)) ? "running" : "not running");
     }
     CFRelease(deviceList);
     sleep(1);
@@ -3448,9 +3448,9 @@ CFMutableArrayRef deviceList;
         MTDeviceGetFamilyID(device, &familyID);
         uint64_t deviceID = 0;
         MTDeviceGetDeviceID(device, &deviceID);
-        os_log_debug(JTLogDevice(), "Start device %li %"PRIu64", family %d (%{public}s)", (long)i, deviceID, familyID, (MTDeviceIsRunning(device)) ? "running" : "not running");
+        os_log_debug(LogDevice(), "Start device %li %"PRIu64", family %d (%{public}s)", (long)i, deviceID, familyID, (MTDeviceIsRunning(device)) ? "running" : "not running");
         attachDevice(device, familyID, deviceID);
-        os_log_debug(JTLogDevice(), "Device %li %"PRIu64" family %d is %{public}s", (long)i, deviceID, familyID, (MTDeviceIsRunning(device)) ? "running" : "not running");
+        os_log_debug(LogDevice(), "Device %li %"PRIu64" family %d is %{public}s", (long)i, deviceID, familyID, (MTDeviceIsRunning(device)) ? "running" : "not running");
     }
 }
 

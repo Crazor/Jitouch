@@ -368,7 +368,7 @@ NSNotificationName const JTSettingsDidChangeNotification = @"JTSettingsDidChange
 
     NSString *plistPath = [[NSString stringWithFormat:@"~/Library/Preferences/%@.plist", [[NSBundle mainBundle] bundleIdentifier]] stringByStandardizingPath];
     if (![[NSFileManager defaultManager] fileExistsAtPath:plistPath]) {
-        os_log_info(JTLogSettings(), "Could not find preferences at %{public}@, creating default plist.", plistPath);
+        os_log_info(LogSettings(), "Could not find preferences at %{public}@, creating default plist.", plistPath);
         [Settings createDefaultPlist];
         hasPreviousVersion = YES; //may have .. because the previous version doesn't have plist
     } else {
@@ -392,7 +392,7 @@ NSNotificationName const JTSettingsDidChangeNotification = @"JTSettingsDidChange
         
         NSModalResponse response = [alert runModal];
         if (response == NSModalResponseOK) {
-            os_log_info(JTLogSettings(), "Received OK, creating default plist.");
+            os_log_info(LogSettings(), "Received OK, creating default plist.");
             [Settings createDefaultPlist];
             NSData *plistXML = [[NSFileManager defaultManager] contentsAtPath:plistPath];
             settings = [[NSMutableDictionary alloc] init];

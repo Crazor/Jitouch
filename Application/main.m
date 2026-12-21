@@ -24,7 +24,7 @@
 
 int main(int argc, const char * argv[])
 {
-    os_log_info(JTLogLifecycle(), "Jitouch %{public}@ (%{public}@) starting.",
+    os_log_info(LogLifecycle(), "Jitouch %{public}@ (%{public}@) starting.",
                 [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"],
                 [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleVersion"]);
 
@@ -34,7 +34,7 @@ int main(int argc, const char * argv[])
     // see https://fossies.org/linux/HandBrake/macosx/main.m
     dispatch_source_t source = dispatch_source_create(DISPATCH_SOURCE_TYPE_SIGNAL, SIGHUP, 0, dispatch_get_global_queue(0, 0));
     dispatch_source_set_event_handler(source, ^{
-        os_log_info(JTLogLifecycle(), "Received SIGHUP.");
+        os_log_info(LogLifecycle(), "Received SIGHUP.");
         dispatch_async(dispatch_get_main_queue(), ^{
             [((JitouchAppDelegate*)[NSApp delegate]) reload];
         });

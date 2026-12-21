@@ -26,7 +26,7 @@
 #import <Foundation/Foundation.h>
 #import <os/log.h>
 
-static inline const char *JTLogSubsystem(void) {
+static inline const char *LogSubsystem(void) {
     static const char *subsystem;
     static dispatch_once_t once;
     dispatch_once(&once, ^{
@@ -36,35 +36,35 @@ static inline const char *JTLogSubsystem(void) {
     return subsystem;
 }
 
-#define JT_LOG_CATEGORY(name, category)                              \
+#define LOG_CATEGORY(name, category)                              \
     static inline os_log_t name(void) {                              \
         static os_log_t log;                                         \
         static dispatch_once_t once;                                 \
         dispatch_once(&once, ^{                                      \
-            log = os_log_create(JTLogSubsystem(), category);         \
+            log = os_log_create(LogSubsystem(), category);         \
         });                                                          \
         return log;                                                  \
     }
 
 /// Gesture recognition and the commands it runs.
-JT_LOG_CATEGORY(JTLogGesture, "gesture")
+LOG_CATEGORY(LogGesture, "gesture")
 /// Multitouch devices: discovery, start and stop.
-JT_LOG_CATEGORY(JTLogDevice, "device")
-/// Per-frame touch data. Only logged in Debug builds, see JTLogTouchDebug.
-JT_LOG_CATEGORY(JTLogTouch, "touch")
+LOG_CATEGORY(LogDevice, "device")
+/// Per-frame touch data. Only logged in Debug builds, see LogTouchDebug.
+LOG_CATEGORY(LogTouch, "touch")
 /// The CGEventTap and the mouse events it sees.
-JT_LOG_CATEGORY(JTLogEventTap, "eventtap")
+LOG_CATEGORY(LogEventTap, "eventtap")
 /// App launch, reload, wake, permissions, login item, legacy cleanup.
-JT_LOG_CATEGORY(JTLogLifecycle, "lifecycle")
+LOG_CATEGORY(LogLifecycle, "lifecycle")
 /// The preferences plist.
-JT_LOG_CATEGORY(JTLogSettings, "settings")
+LOG_CATEGORY(LogSettings, "settings")
 
-#undef JT_LOG_CATEGORY
+#undef LOG_CATEGORY
 
 /// Touch logging runs for every trackpad frame, so it is compiled into Debug
 /// builds only.
 #ifdef DEBUG
-#define JTLogTouchDebug(format, ...) os_log_debug(JTLogTouch(), format, ##__VA_ARGS__)
+#define LogTouchDebug(format, ...) os_log_debug(LogTouch(), format, ##__VA_ARGS__)
 #else
-#define JTLogTouchDebug(format, ...) do {} while (0)
+#define LogTouchDebug(format, ...) do {} while (0)
 #endif

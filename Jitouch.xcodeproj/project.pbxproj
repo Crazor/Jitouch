@@ -52,7 +52,7 @@
 		A8C9E1A3994EB96188571663 /* Pods-Application.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Application.debug.xcconfig"; path = "Target Support Files/Pods-Application/Pods-Application.debug.xcconfig"; sourceTree = "<group>"; };
 		B8DB2999C6C42D80AD792CAD /* Pods_Application.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_Application.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		BC3EC7850319B90435ACE902 /* Pods-Application.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Application.release.xcconfig"; path = "Target Support Files/Pods-Application/Pods-Application.release.xcconfig"; sourceTree = "<group>"; };
-		F364D77829639C05003CA11E /* JTLog.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = JTLog.h; path = Application/JTLog.h; sourceTree = "<group>"; };
+		F364D77829639C05003CA11E /* Log.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = Log.h; path = Application/Log.h; sourceTree = "<group>"; };
 		F36657682781C2F1008ABF6B /* Cocoa.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Cocoa.framework; path = System/Library/Frameworks/Cocoa.framework; sourceTree = SDKROOT; };
 		F36657692781C2F2008ABF6B /* Carbon.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Carbon.framework; path = System/Library/Frameworks/Carbon.framework; sourceTree = SDKROOT; };
 		F366576A2781C2F2008ABF6B /* MultitouchSupport.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = MultitouchSupport.framework; path = System/Library/PrivateFrameworks/MultitouchSupport.framework; sourceTree = SDKROOT; };
@@ -235,7 +235,7 @@
 				F36657742781C847008ABF6B /* MagicMouseTab.h */,
 				F366578F2781C854008ABF6B /* MagicMouseTab.m */,
 				F36657A22781C854008ABF6B /* main.m */,
-				F364D77829639C05003CA11E /* JTLog.h */,
+				F364D77829639C05003CA11E /* Log.h */,
 				F366577A2781C847008ABF6B /* RecognitionTab.h */,
 				F36657A32781C854008ABF6B /* RecognitionTab.m */,
 				F366578B2781C847008ABF6B /* Settings.h */,
