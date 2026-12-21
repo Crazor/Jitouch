@@ -60,7 +60,7 @@ To build or modify Jitouch, please install the necessary prerequisites and then 
 
 ### Code signing for development
 
-Jitouch needs the Accessibility permission, and macOS ties that permission to the app's code signature. Without any setup, Debug and Release builds are signed ad-hoc. An ad-hoc signature changes with every build, so macOS forgets the permission after each rebuild, and the gesture engine silently gets no events.
+Jitouch needs the Accessibility permission, and macOS ties that permission to the app's code signature. An ad-hoc signature changes with every build, so macOS would forget the permission after each rebuild while System Settings still shows it as allowed, and the gesture engine would silently get no events. So a local build without a signing identity stops with an error (CI builds are exempt). To build ad-hoc anyway, set `ALLOW_ADHOC_SIGNING = YES` in `Config/Local.xcconfig`.
 
 To keep the permission across builds, sign with a stable identity:
 

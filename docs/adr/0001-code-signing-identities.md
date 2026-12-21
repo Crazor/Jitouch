@@ -8,7 +8,7 @@ macOS ties Jitouch's Accessibility permission to its bundle ID plus its code sig
 
 | Build | Bundle ID | Signed with | Status |
 |---|---|---|---|
-| Debug | `app.jitouch.Jitouch.debug` | each developer's own certificate (Apple Development or self-signed), set in the gitignored `Config/Local.xcconfig`; ad-hoc if absent | implemented |
+| Debug | `app.jitouch.Jitouch.debug` | each developer's own certificate (Apple Development or self-signed), set in the gitignored `Config/Local.xcconfig`; without it a local build fails (`Tools/check-signing.sh`), CI builds ad-hoc | implemented |
 | PR preview | `app.jitouch.Jitouch.preview` | a self-signed **preview** certificate, available to CI only for PRs from branches in this repository | decided, not implemented |
 | Release | `app.jitouch.Jitouch` | a self-signed **release** certificate, available only to a protected release job (GitHub environment with required approval) | decided, not implemented |
 

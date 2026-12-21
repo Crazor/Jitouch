@@ -54,13 +54,24 @@ typedef NS_ENUM(NSInteger, InputWatchdogAccess) {
 /// YES only for InputWatchdogAccessFull.
 @property (class, nonatomic, readonly) BOOL accessibilityTrusted;
 @property (class, nonatomic, readonly) InputWatchdogAccess accessibilityAccess;
+/// Jitouch is in the list in System Settings, but macOS does not allow it:
+/// it is switched off, or its entry belongs to an earlier signature (after
+/// an update from an ad-hoc-signed build, or a rebuild).
+@property (class, nonatomic, readonly) BOOL accessibilityEntryDenied;
 
 /// Asks macOS directly; the properties above are as of the last check.
 + (InputWatchdogAccess)currentAccessibilityAccess;
 
 + (void)startWithGesture:(Gesture *)gesture;
 
+/// Checks the permission at once instead of at the next tick.
++ (void)checkAccessibilityNow;
+
 @end
+
+/// TCCAccessPreflight for Accessibility: 0 allowed, 1 listed but not
+/// allowed, 2 not listed, -1 unknown. Cached per process by TCC.
+int InputWatchdogAccessibilityPreflight(void);
 
 // Called from the event tap callback (main thread).
 void InputWatchdogNoteTapEvent(CGEventType type, CGEventRef event);

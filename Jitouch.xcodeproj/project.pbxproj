@@ -290,6 +290,7 @@
 			buildConfigurationList = F37F27382641BD90000A9093 /* Build configuration list for PBXNativeTarget "Application" */;
 			buildPhases = (
 				39590E35937708AFF8B0F2E3 /* [CP] Check Pods Manifest.lock */,
+				A1B2C3D4E5F6A7B8C9D0E104 /* Check Code Signing */,
 				F37F27262641BD8D000A9093 /* Sources */,
 				F37F27272641BD8D000A9093 /* Frameworks */,
 				F37F27282641BD8D000A9093 /* Resources */,
@@ -350,6 +351,26 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		A1B2C3D4E5F6A7B8C9D0E104 /* Check Code Signing */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Check Code Signing";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"${SRCROOT}/Tools/check-signing.sh\"\n";
+			showEnvVarsInLog = 0;
+		};
 		39590E35937708AFF8B0F2E3 /* [CP] Check Pods Manifest.lock */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;

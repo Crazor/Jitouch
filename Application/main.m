@@ -21,9 +21,14 @@
 #import <Cocoa/Cocoa.h>
 #import "signal.h"
 #import "JitouchAppDelegate.h"
+#import "InputWatchdog.h"
 
 int main(int argc, const char * argv[])
 {
+    // A fresh process for InputWatchdog: TCC caches its answer per process.
+    if (argc == 2 && strcmp(argv[1], "--accessibility-preflight") == 0)
+        return InputWatchdogAccessibilityPreflight() & 0xff;
+
     os_log_info(LogLifecycle(), "Jitouch %{public}@ (%{public}@) starting.",
                 [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"],
                 [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleVersion"]);

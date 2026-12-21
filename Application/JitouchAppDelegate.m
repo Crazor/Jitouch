@@ -66,6 +66,7 @@ CursorWindow *cursorWindow;
     [theMenu insertItemWithTitle:@"Show Touch Visualizer" action:@selector(showTouchVisualizer:) keyEquivalent:@"" atIndex:2];
     [theMenu insertItemWithTitle:@"Debug: Disable Event Tap" action:@selector(debugDisableEventTap:) keyEquivalent:@"" atIndex:3];
     [theMenu insertItemWithTitle:@"Debug: Stop Multitouch Devices" action:@selector(debugStopDevices:) keyEquivalent:@"" atIndex:4];
+    [theMenu insertItemWithTitle:@"Debug: Show Setup Window" action:@selector(showAccessibilitySetup:) keyEquivalent:@"" atIndex:5];
 #endif
 
     NSStatusBar *bar = [NSStatusBar systemStatusBar];
