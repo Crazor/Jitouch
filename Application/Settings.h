@@ -69,6 +69,10 @@ extern NSMutableArray *allAppPaths;
 
 extern CFMachPortRef eventKeyboard;
 
+// Posted on the main thread by +noteSettingsUpdated after the Settings window
+// changed a setting.
+extern NSNotificationName const JTSettingsDidChangeNotification;
+
 
 @interface Settings : NSObject
 
@@ -83,6 +87,5 @@ extern CFMachPortRef eventKeyboard;
 + (void)createDefaultPlist;
 + (void)loadSettings:(id)sender;
 + (void)readSettings;
-+ (void)readSettings2:(NSDictionary*)d;
 
 @end

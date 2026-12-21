@@ -83,9 +83,6 @@ CFMachPortRef eventTap;
 #pragma mark -
 
 - (void)settingsUpdated:(NSNotification *)aNotification {
-    NSDictionary *d = [aNotification userInfo];
-    [Settings readSettings2:d];
-
     [scAll setSelectedSegment:enAll];
     [self enUpdated];
 }
@@ -138,6 +135,7 @@ static CGEventRef CGEventCallback(CGEventTapProxy proxy, CGEventType type, CGEve
 
 - (void)awakeFromNib {
     [Settings loadSettings:self];
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(settingsUpdated:) name:JTSettingsDidChangeNotification object:nil];
 
     [scAll setSelectedSegment:enAll];
     [cbShowIcon setState:[[settings objectForKey:@"ShowIcon"] intValue]];

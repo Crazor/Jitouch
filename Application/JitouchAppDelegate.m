@@ -125,11 +125,8 @@ CGKeyCode keyMap[128]; // for dvorak support
 
 - (void)switchChange:(id)sender {
     enAll = !enAll;
-    [self refreshMenu];
     [self saveSettings];
-
-    if (!enAll)
-        turnOffGestures();
+    [Settings noteSettingsUpdated];
 }
 
 #pragma mark - Settings
@@ -139,8 +136,6 @@ CGKeyCode keyMap[128]; // for dvorak support
 }
 
 - (void)settingsUpdated:(NSNotification *)aNotification {
-    [Settings loadSettings];
-
     [self refreshMenu];
 
     if (!enAll)
@@ -222,6 +217,7 @@ void languageChanged(CFNotificationCenterRef center, void *observer, CFStringRef
     //[self showIcon];
 
     [[[NSWorkspace sharedWorkspace] notificationCenter] addObserver:self selector:@selector(wokeUp:) name:NSWorkspaceDidWakeNotification object: NULL];
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(settingsUpdated:) name:JTSettingsDidChangeNotification object:nil];
 
     //CFNotificationCenterAddObserver(CFNotificationCenterGetDistributedCenter(), self, languageChanged, kTISNotifySelectedKeyboardInputSourceChanged, NULL, CFNotificationSuspensionBehaviorDeliverImmediately);
 }

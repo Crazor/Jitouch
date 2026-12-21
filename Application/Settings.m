@@ -78,6 +78,17 @@ CFMachPortRef eventKeyboard;
 
 static int notSynchronize;
 
+NSNotificationName const JTSettingsDidChangeNotification = @"JTSettingsDidChangeNotification";
+
+// Used to post a distributed notification to the separate daemon process;
+// that was removed when the prefPane was merged into the app, but every
+// caller stayed, so each settings change raised "unrecognized selector".
+// Everything now runs in one process: the Settings window updates the
+// globals and command maps directly, so only observers need to hear of it.
++ (void)noteSettingsUpdated {
+    [[NSNotificationCenter defaultCenter] postNotificationName:JTSettingsDidChangeNotification object:nil];
+}
+
 + (void)setKey:(NSString*)aKey withInt:(int)aValue{
     [settings setObject:[NSNumber numberWithInt:aValue] forKey:aKey];
 
@@ -210,12 +221,6 @@ static int notSynchronize;
 
 // The jitouch app doesn't have ability to change settings
 // except these three keys: enAll
-+ (void)readSettings2:(NSDictionary*)d {
-    [settings setObject:[d objectForKey:@"enAll"] forKey:@"enAll"];
-
-    enAll = [[settings objectForKey:@"enAll"] intValue];
-}
-
 
 + (void)readSettings {
 
