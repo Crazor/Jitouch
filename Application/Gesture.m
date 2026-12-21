@@ -114,11 +114,12 @@ typedef struct {
 // Contact size compared against the Sensitivity threshold (stvt / 10, 0.4-1.0).
 // Older trackpads report it in `size`. The PROLED XDR MacBook Pro trackpad
 // (family 137) leaves `size` at ~0 and reports `pressure` instead: about 10-15
-// for a light tap, 25-45 for a firm one. Scale it so the slider spans 8-20.
+// for a light tap, 25-45 for a firm one. Scale it so the slider spans 6-15,
+// with light taps around the default.
 static inline float contactSize(const Finger *f) {
     if (f->size >= 0.01f)
         return f->size;
-    return f->pressure / 20.0f;
+    return f->pressure / 15.0f;
 }
 
 typedef CFTypeRef *MTDeviceRef;
