@@ -26,36 +26,53 @@
 
 @implementation KeyUtility
 
+// Maps the US key position of a letter (as keyMap/codeToChar know it) to the
+// key that types that letter in the current layout, so that e.g. "Close Tab"
+// still sends Cmd-W with Dvorak or AZERTY. Rebuilt whenever the input source
+// changes.
 static CGKeyCode a[128];
 
 static void languageChanged(CFNotificationCenterRef center, void *observer, CFStringRef name, const void *object, CFDictionaryRef userInfo) {
+    CGKeyCode t[128];
     for (int i = 0; i < 128; i++)
-        a[i] = (CGKeyCode)i;
+        t[i] = (CGKeyCode)i;
 
-    NSString *inputSource = (__bridge NSString*)TISGetInputSourceProperty(TISCopyCurrentKeyboardInputSource(), kTISPropertyLocalizedName);
+    TISInputSourceRef source = TISCopyCurrentKeyboardInputSource();
+    NSString *inputSource = source ? (__bridge NSString*)TISGetInputSourceProperty(source, kTISPropertyLocalizedName) : nil;
     if ([inputSource isEqualToString:@"Dvorak"] || [inputSource isEqualToString:@"Svorak"]) {
-        a[13] = 43; //w -> ,
-        a[12] = 7;  //q -> x
-        a[17] = 40; //t -> k
-        a[4] = 38;  //h -> j
-        a[15] = 31; //r -> o
-        a[45] = 37; //n -> l
-        a[8] = 34; //c -> i
-        a[9] = 47; //v -> >
-        a[31] = 1; //o ->
-        a[37] = 45; //l -> n
-        a[3] = 32; // f -> u
-        a[40] = 17;
+        t[13] = 43; //w -> ,
+        t[12] = 7;  //q -> x
+        t[17] = 40; //t -> k
+        t[4] = 38;  //h -> j
+        t[15] = 31; //r -> o
+        t[45] = 37; //n -> l
+        t[8] = 34; //c -> i
+        t[9] = 47; //v -> >
+        t[31] = 1; //o ->
+        t[37] = 45; //l -> n
+        t[3] = 32; // f -> u
+        t[40] = 17;
     } else if ([inputSource isEqualToString:@"French"]) {
-        a[13] = 6;  //w -> z
-        a[12] = 0;  //q -> a
+        t[13] = 6;  //w -> z
+        t[12] = 0;  //q -> a
     }
+    if (source)
+        CFRelease(source);
+
+    // Commands read the table on another queue; swap it in whole.
+    memcpy(a, t, sizeof(a));
 }
 
 - (id)init {
     self = [super init];
     if (self) {
         languageChanged(NULL, NULL, NULL, NULL, NULL);
+        // A system notification, posted when the user switches input sources.
+        // It was dropped by mistake together with Jitouch's own distributed
+        // notifications, leaving the table stuck at the layout active at launch.
+        CFNotificationCenterAddObserver(CFNotificationCenterGetDistributedCenter(), (__bridge const void *)self, languageChanged,
+                                        kTISNotifySelectedKeyboardInputSourceChanged, NULL,
+                                        CFNotificationSuspensionBehaviorDeliverImmediately);
         keyMap = [[NSMutableDictionary alloc] init];
         for (CGKeyCode i = 0; i < 128; i++) {
             [keyMap setObject:[NSNumber numberWithUnsignedInt:i] forKey:[KeyUtility codeToChar:i]];
@@ -64,6 +81,12 @@ static void languageChanged(CFNotificationCenterRef center, void *observer, CFSt
     return self;
 }
 
+- (void)dealloc {
+    CFNotificationCenterRemoveEveryObserver(CFNotificationCenterGetDistributedCenter(), (__bridge const void *)self);
+}
+
+// `code` is a physical key code, posted as is. Recorded shortcuts are stored
+// that way, so they must not go through the layout table.
 - (void)simulateKeyCode:(CGKeyCode)code ShftDown:(BOOL)shft CtrlDown:(BOOL)ctrl AltDown:(BOOL)alt CmdDown:(BOOL)cmd {
     // CGEventTapPostEvent, CGEventPost, CGEventCreateKeyboardEvent, CGEventKeyboardSetUnicodeString
     //CGEventSourceRef source = CGEventSourceCreate(kCGEventSourceStatePrivate);
@@ -92,12 +115,12 @@ static void languageChanged(CFNotificationCenterRef center, void *observer, CFSt
         // CGEventPost(kCGHIDEventTap, event);
     }
 
-    CGPostKeyboardEvent((CGCharCode)0, a[code], true);
-    // CGEventRef event = CGEventCreateKeyboardEvent(source, (CGKeyCode)a[code], true);
+    CGPostKeyboardEvent((CGCharCode)0, code, true);
+    // CGEventRef event = CGEventCreateKeyboardEvent(source, code, true);
     // CGEventPost(kCGHIDEventTap, event);
     
-    CGPostKeyboardEvent((CGCharCode)0, a[code], false);
-    // event = CGEventCreateKeyboardEvent(source, (CGKeyCode)a[code], false);
+    CGPostKeyboardEvent((CGCharCode)0, code, false);
+    // event = CGEventCreateKeyboardEvent(source, code, false);
     // CGEventPost(kCGSessionEventTap, event);
 
     if (shft) {
@@ -122,9 +145,11 @@ static void languageChanged(CFNotificationCenterRef center, void *observer, CFSt
     }
 }
 
+// `key` is named by its US position (see codeToChar:); map it to the key
+// that types it in the current layout.
 - (void) simulateKey:(NSString *)key ShftDown:(BOOL)shft CtrlDown:(BOOL)ctrl AltDown:(BOOL)alt CmdDown:(BOOL)cmd {
     CGKeyCode km = [(NSNumber *)[keyMap objectForKey:key] unsignedIntValue];
-    [self simulateKeyCode:km ShftDown:shft CtrlDown:ctrl AltDown:alt CmdDown:cmd];
+    [self simulateKeyCode:(km < 128 ? a[km] : km) ShftDown:shft CtrlDown:ctrl AltDown:alt CmdDown:cmd];
 }
 
 - (void)simulateSpecialKey:(int)key {

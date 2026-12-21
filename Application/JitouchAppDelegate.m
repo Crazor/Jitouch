@@ -31,7 +31,6 @@
 #import <CoreFoundation/CFPreferences.h>
 
 CursorWindow *cursorWindow;
-CGKeyCode keyMap[128]; // for dvorak support
 
 @implementation JitouchAppDelegate
 
@@ -168,31 +167,6 @@ CGKeyCode keyMap[128]; // for dvorak support
     }
 }
 
-/*
-void languageChanged(CFNotificationCenterRef center, void *observer, CFStringRef name, const void *object, CFDictionaryRef userInfo) {
-    for (int i = 0; i < 128; i++)
-        keyMap[i] = (CGKeyCode)i;
-    NSString *inputSource = (NSString*)TISGetInputSourceProperty(TISCopyCurrentKeyboardInputSource(), kTISPropertyLocalizedName);
-    if ([inputSource isEqualToString:@"Dvorak"] || [inputSource isEqualToString:@"Svorak"]) {
-        keyMap[13] = 43; //w -> ,
-        keyMap[12] = 7;  //q -> x
-        keyMap[17] = 40; //t -> k
-        keyMap[4] = 38;  //h -> j
-        keyMap[15] = 31; //r -> o
-        keyMap[45] = 37; //n -> l
-        keyMap[8] = 34; //c -> i
-        keyMap[9] = 47; //v -> >
-        keyMap[31] = 1; //o ->
-        keyMap[37] = 45; //l -> n
-        keyMap[3] = 32; // f -> u
-        keyMap[40] = 17;
-    } else if ([inputSource isEqualToString:@"French"]) {
-        keyMap[13] = 6;  //w -> z
-        keyMap[12] = 0;  //q -> a
-    }
-}
-*/
-
 - (void)applicationDidFinishLaunching:(NSNotification *)aNotification {
     [LegacyCleanup run];
     [LoginItem enableOnFirstLaunch];
@@ -208,7 +182,6 @@ void languageChanged(CFNotificationCenterRef center, void *observer, CFStringRef
 
     cursorWindow = [[CursorWindow alloc] init];
 
-    //languageChanged(NULL, NULL, NULL, NULL, NULL);
 
     [self checkAXAPIwithPrompt:NO andReset:YES];
     
@@ -219,7 +192,6 @@ void languageChanged(CFNotificationCenterRef center, void *observer, CFStringRef
     [[[NSWorkspace sharedWorkspace] notificationCenter] addObserver:self selector:@selector(wokeUp:) name:NSWorkspaceDidWakeNotification object: NULL];
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(settingsUpdated:) name:JTSettingsDidChangeNotification object:nil];
 
-    //CFNotificationCenterAddObserver(CFNotificationCenterGetDistributedCenter(), self, languageChanged, kTISNotifySelectedKeyboardInputSourceChanged, NULL, CFNotificationSuspensionBehaviorDeliverImmediately);
 }
 
 - (void)wokeUp:(NSNotification *)aNotification {

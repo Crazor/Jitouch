@@ -40,4 +40,3 @@
 @end
 
 extern CursorWindow *cursorWindow;
-extern CGKeyCode keyMap[128]; // for dvorak support
